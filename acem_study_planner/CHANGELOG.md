@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0
+- Each study-friendly shift name (e.g. QXR, St Andrews) has its own percentage of the shift that counts as study (default 80%), under Your calendar. Changes apply straight away, no re-sync needed.
+
 ## 0.5.1
 - Day and week views list items earliest first: a study session before a shift now appears above the shift. Logged sessions are listed oldest first.
 

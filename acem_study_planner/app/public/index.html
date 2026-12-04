@@ -279,7 +279,8 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
     <label class="chk"><input type="checkbox" id="mixCal"> <span>My roster file also has personal events. Only events named like a shift count as shifts. Everything else is treated as a life event.</span></label>
     <div class="msg" id="icsMsg"></div>
     <div style="margin-top:14px"><label for="skw">Study-friendly shifts (names, comma separated)</label><input id="skw" placeholder="St Andrews, QXR"></div>
-    <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as study time: 80% of the shift's length (or the study-friendly shift hours for all-day entries). This works from either calendar. Sync again after changing this.</p>
+    <div class="capgrid" id="skPctBox" style="margin-top:10px"></div>
+    <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as study time: the percentage you set for each name, of the shift's length (or the study-friendly shift hours for all-day entries). This works from either calendar. Sync again after changing this.</p>
     <p class="note" style="margin:10px 0 0">Shift start times set the day type: before 07:30 is an early shift (no study), 07:30 to 11:00 a day shift, 11:00 onwards an evening shift, and evening starts from 19:00 a night. Shifts named "T" or "teaching" are teaching shifts. Study sessions end 30 minutes before the shift starts. How other names are read: night, late, PM, AM, RDO, off, study leave. Annual leave, leave, break, holiday, trip or away block the whole day. Timed roster events without a recognised name are sorted by start time. Timed personal events take their hours off that day, and other all-day personal events take 3 h.</p>
     <h3>Leave and breaks</h3>
     <p class="note" style="margin:0 0 8px">Block out leave, holidays or a break. Any week (Monday to Sunday) with leave in it has no study planned, and those hours move to the other weeks.</p>
@@ -370,9 +371,10 @@ function model(){
     if(t==='O'&&(prev==='N'||prev==='F'))t='R';
     if(t==='N'&&prev!=='N'&&prev!=='F'&&!c.o)t='F';
     /* Study-friendly shifts (QXR, St Andrews): 80% of the shift's length is study time. */
-    const sh=(+c.sW||0)+(+c.sL||0),shOn=sh>0||c.sQ;
+    let sh=0.8*((+c.sW||0)+(+c.sL||0));for(const o of [c.shW,c.shL])if(o)for(const kk in o)sh+=(+o[kk]||0)*skPct(kk)/100;
+    const shOn=sh>0||c.sQ;
     if(shOn&&!c.o&&t!=='A'&&t!=='L'&&!WORK.has(t))t='S';
-    const shCap=sh>0?0.8*sh:(+st.caps.S||0);
+    const shCap=sh>0?sh:(+st.caps.S||0);
     let base=t==='S'?shCap:(+st.caps[t]||0);if(shOn&&WORK.has(t))base+=shCap;
     let cap=Math.max(0,base-(+c.l||0));
     const tp=(ex-d)/864e5<=7;
@@ -765,7 +767,11 @@ function occurrences(e,limit){
     let ok=f==='DAILY'?i%iv===0:(Math.floor((addD(d,-dowM(d))-sw)/(7*864e5)+.01)%iv===0&&by.includes(d.getDay()));if(ok){n++;if(!ex.has(ymd(d)))out.push([d,len])}}
   return out;
 }
-function studyShift(sum){const s=norm(sum);return (S.set.sk||'').split(',').map(norm).filter(Boolean).some(k=>s.includes(k))}
+function skNames(){return (S.set.sk||'').split(',').map(x=>x.trim()).filter(x=>norm(x))}
+function skKey(sum){const s=norm(sum);const m=skNames().find(k=>s.includes(norm(k)));return m?norm(m):null}
+function studyShift(sum){return !!skKey(sum)}
+/* Percentage of a study-friendly shift that counts as study, set per shift name (default 80%). */
+const skPct=k=>{const v=(S.set.skPct||{})[k];return v==null||isNaN(+v)?80:Math.max(0,Math.min(100,+v))};
 /* strict: only name-matched events count (used when the roster calendar also holds personal events) */
 function classify(sum,start,len,all,strict){
   const s=(sum||'').toLowerCase();
@@ -788,10 +794,10 @@ function importText(txt,kind){
     if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('That isn\'t a calendar file. Check the link or file is an .ics export.');
     const evs=parseICS(txt),st=pd(S.set.start),lim=pd(S.set.examDate);
     const mix=kind==='w'&&!!S.set.mix;const cnt={};let n=0,skip=0,blk=0,lifeN=0;
-    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st;delete c.et;delete c.sW}if(kind==='l'||mix){delete c.a;delete c.li;delete c.sL;delete c.sQ;if(!c.lo)delete c.l}if(kind==='w'?!(c.a||c.sL||c.sQ):!c.w)delete c.n;S.cal[k]=c}
+    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st;delete c.et;delete c.sW;delete c.shW}if(kind==='l'||mix){delete c.a;delete c.li;delete c.sL;delete c.shL;delete c.sQ;if(!c.lo)delete c.l}if(kind==='w'?!(c.a||c.sL||c.sQ):!c.w)delete c.n;S.cal[k]=c}
     const life=(e,d,len)=>{
-      if(studyShift(e.sum)){if(e.s.all){const days=Math.max(1,Math.round(len/864e5));for(let j=0;j<days;j++){const k=ymd(addD(d,j));S.cal[k]={...(S.cal[k]||{}),sQ:1,n:e.sum||''}}}
-        else{const k=ymd(d);const c={...(S.cal[k]||{})};c.sL=(c.sL||0)+Math.min(16,len/36e5);c.n=e.sum||'';S.cal[k]=c}cnt.S=(cnt.S||0)+1;lifeN++;return}
+      if(studyShift(e.sum)){if(e.s.all){const days=Math.max(1,Math.round(len/864e5));for(let j=0;j<days;j++){const k=ymd(addD(d,j));S.cal[k]={...(S.cal[k]||{}),sQ:skKey(e.sum)||1,n:e.sum||''}}}
+        else{const k=ymd(d);const c={...(S.cal[k]||{})};const kk=skKey(e.sum)||'other';c.shL={...(c.shL||{})};c.shL[kk]=(c.shL[kk]||0)+Math.min(16,len/36e5);c.n=e.sum||'';S.cal[k]=c}cnt.S=(cnt.S||0)+1;lifeN++;return}
       if(e.s.all){const t=classify(e.sum,d,len,true,true);const days=Math.max(1,Math.round(len/864e5));
         for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{})};
           if(t==='L'||t==='O'){c.w=c.w||t;c.n=e.sum||''}else if(t==='A'){c.a='A';c.n=e.sum||'';blk++}else{c.li=(c.li||0)+3;if(!c.lo)c.l=c.li}
@@ -801,7 +807,7 @@ function importText(txt,kind){
       if(d<st||d>=lim)continue;
       if(kind==='w'){const t=classify(e.sum,d,len,e.s.all,mix);
         if(t){const days=e.s.all?Math.max(1,Math.round(len/864e5)):1;
-          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0){c.st=pad(d.getHours())+':'+pad(d.getMinutes());const en=new Date(d.getTime()+len);c.et=pad(en.getHours())+':'+pad(en.getMinutes())}if(t==='S'&&!e.s.all&&j===0)c.sW=(c.sW||0)+Math.min(16,len/36e5);if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
+          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0){c.st=pad(d.getHours())+':'+pad(d.getMinutes());const en=new Date(d.getTime()+len);c.et=pad(en.getHours())+':'+pad(en.getMinutes())}if(t==='S'&&!e.s.all&&j===0){const kk=skKey(e.sum)||'other';c.shW={...(c.shW||{})};c.shW[kk]=(c.shW[kk]||0)+Math.min(16,len/36e5)}if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
         if(!mix){skip++;continue}}
       life(e,d,len);
     }
@@ -843,7 +849,8 @@ async function boot(){
 /* ---- wiring ---- */
 function syncForm(){
   $('exDate').value=S.set.examDate;$('stDate').value=S.set.start;$('goalH').value=S.set.goal;$('passM').value=S.set.passM;
-  if(document.activeElement!==$('skw'))$('skw').value=S.set.sk;$('mixCal').checked=!!S.set.mix;
+  if(document.activeElement!==$('skw'))$('skw').value=S.set.sk;
+  $('skPctBox').innerHTML=skNames().map(n=>`<div><label for="skp-${esc(norm(n))}">${esc(n)}: % of shift that is study</label><input id="skp-${esc(norm(n))}" type="number" min="0" max="100" step="5" value="${skPct(norm(n))}" data-skp="${esc(norm(n))}"></div>`).join('');$('mixCal').checked=!!S.set.mix;
   $('wkdef').innerHTML=DOW.map((n,i)=>`<div><label for="wd${i}" style="font-size:13px">${n}</label><select id="wd${i}" data-wd="${i}">${['Y','D','T','E','N','S','O','L'].map(t=>`<option value="${t}" ${S.set.week[i]===t?'selected':''}>${{Y:'Early',D:'Day',T:'Teach',E:'Eve',N:'Night',S:'Study shift',O:'Off',L:'Study'}[t]}</option>`).join('')}</select></div>`).join('');
   drawLeave();
   $('caps').innerHTML=ORDER.map(t=>`<div><label for="cap${t}"><span class="tag" style="--c:var(--t${t});color:var(--ink)">${TYPES[t]}</span></label><input id="cap${t}" type="number" min="0" max="14" step="0.5" value="${S.set.caps[t]}" data-cap="${t}"></div>`).join('');
@@ -871,7 +878,8 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='stDate'&&t.value&&t.value<S.set.examDate){S.set.start=t.value;saveSet();render()}
   else if(t.id==='goalH'&&+t.value>0){S.set.goal=+t.value;saveSet();render()}
   else if(t.id==='passM'&&+t.value>0){S.set.passM=Math.round(+t.value);saveSet();render()}
-  else if(t.id==='skw'){S.set.sk=t.value;saveSet();$('icsMsg').textContent='Study-friendly shift names saved. Re-import your roster to apply them.'}
+  else if(t.id==='skw'){S.set.sk=t.value;saveSet();syncForm();$('icsMsg').textContent='Study-friendly shift names saved. Press Sync now (or re-import) to apply them.'}
+  else if(t.dataset.skp){S.set.skPct={...(S.set.skPct||{}),[t.dataset.skp]:Math.max(0,Math.min(100,+t.value||0))};saveSet();render()}
   else if(t.id==='mixCal'){S.set.mix=t.checked;saveSet()}
   else if(t.id==='urlW'||t.id==='urlL'){const v=t.value.trim();try{if(v)calURL(v);S.set[t.id]=v;saveSet();delete $('syncMsg').dataset.hold;$('syncMsg').textContent=v?(desk?'Link saved. Press Sync now.':'Link saved. Auto-sync runs in the tracker\'s desktop app.'):'Link removed.'}catch(err){$('syncMsg').innerHTML='<span class="warn">'+esc(err.message)+'</span>';$('syncMsg').dataset.hold='1'}}
   else if((t.id==='icsW'||t.id==='icsL')&&t.files[0]){importICS(t.files[0],t.id==='icsW'?'w':'l');t.value=''}
@@ -887,7 +895,7 @@ $('calAlt').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.
 $('syncNow').onclick=()=>syncAll(true);
 $('expBtn').onclick=()=>exportPlan();
 $('clrCal').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to clear roster and life imports';setTimeout(()=>{b.dataset.arm='';b.textContent='Clear imported calendars'},3000);return}
-  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.et;delete c.sW;delete c.sL;delete c.sQ;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
+  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.et;delete c.sW;delete c.sL;delete c.shW;delete c.shL;delete c.sQ;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
   saveCal();b.dataset.arm='';b.textContent='Clear imported calendars';$('icsMsg').textContent='Imported calendars cleared. Your own day edits are kept.';render()});
 const ro=new ResizeObserver(()=>drawChart(model()));ro.observe($('fig'));
 function drawLeave(){
