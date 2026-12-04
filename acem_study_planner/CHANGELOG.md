@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- Plan start set to 5 December 2026 (plans still on the old 1 December default move).
+- Any week (Mon to Sun) with leave in it has no study planned; the hours move to other weeks.
+
 ## 0.2.1
 - Exam date set to 19 November 2027 (2027.2 sitting). Plans still on the old 1 November default move to 19 November.
 

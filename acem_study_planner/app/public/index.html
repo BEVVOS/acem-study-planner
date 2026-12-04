@@ -216,7 +216,7 @@ button.md:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
     <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as a study-friendly shift with their own expected study hours. Re-import your roster after changing this.</p>
     <p class="note" style="margin:10px 0 0">Shift start times set the day type: before 07:30 is an early shift (no study), 07:30 to 11:00 a day shift, 11:00 onwards an evening shift, and evening starts from 19:00 a night. Shifts named "T" or "teaching" are teaching shifts. Study sessions end 30 minutes before the shift starts. How other names are read: night, late, PM, AM, RDO, off, study leave. Annual leave, leave, break, holiday, trip or away block the whole day. Timed roster events without a recognised name are sorted by start time. Timed personal events take their hours off that day, and other all-day personal events take 3 h.</p>
     <h3>Leave and breaks</h3>
-    <p class="note" style="margin:0 0 8px">Block out leave, holidays or a break. No study is planned on those days, and the hours move to the days around them.</p>
+    <p class="note" style="margin:0 0 8px">Block out leave, holidays or a break. Any week (Monday to Sunday) with leave in it has no study planned, and those hours move to the other weeks.</p>
     <div class="row"><div><label for="lvA">From</label><input type="date" id="lvA"></div><div><label for="lvB">To</label><input type="date" id="lvB"></div></div>
     <div style="margin-bottom:10px"><label for="lvN">Label (optional)</label><input id="lvN" maxlength="60" placeholder="e.g. Annual leave"></div>
     <button class="sec" type="button" id="lvAdd">Block out these days</button>
@@ -250,7 +250,7 @@ const TYPES={Y:'Early shift (07:00)',D:'Day shift',T:'Teaching shift',E:'Evening
 const ORDER=['Y','D','T','E','F','N','S','O','R','L','A'];
 const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Timed practice paper',1],['cards','Flashcards / recall',1],['group','Study group / teaching',1],['read','Reading / notes',0],['lect','Lectures / podcasts',0]];
 const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
-const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-01',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:4,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
+const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-05',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:5,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
 let S={set:JSON.parse(JSON.stringify(DEF)),cal:{},sess:[]};
 let selDay=null,db=null,refs=null,local=false,topicSet=false,calM=null,desk=null,win=false,syncing=false;
 const $=id=>document.getElementById(id);
@@ -269,7 +269,7 @@ const tname=k=>(TOPICS.find(t=>t[0]===k)||[,k])[1];
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 let migrated=false;
 /* wv 2: four work days a week (day, day, evening, night) after the roster ends, and 2 h / 3 h before day / evening shifts. */
-const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<4){if(s.examDate==='2027-11-01')s.examDate='2027-11-19';s.wv=4;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
+const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<4){if(s.examDate==='2027-11-01')s.examDate='2027-11-19';migrated=true}if((+v.wv||0)<5){if(s.start==='2026-12-01')s.start='2026-12-05';s.wv=5;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
 const FIXED=new Set(['Y','D','T','E','F','N']);
 /* Usual start times, used to time study sessions when the roster has no time for that day. */
 const START={D:'08:00',E:'13:30',Y:'07:00'};
@@ -279,11 +279,16 @@ function model(){
   const st=S.set,start=pd(st.start),ex=pd(st.examDate),todayS=ymd(new Date());
   const days=[];let prev=null,rEnd='';
   for(const k in S.cal)if(S.cal[k].w&&k>rEnd)rEnd=k;
+  /* A week (Mon to Sun) with any leave in it is a study-free week. */
+  const wkOf=d=>ymd(addD(d,-dowM(d))),lvWk={};
+  for(let d=addD(start,-6);d<ex;d=addD(d,1)){const k=ymd(d),c=S.cal[k]||{};const lv=inLeave(k);
+    if(lv||c.a==='A'||c.w==='A'||c.o==='A'){const w=wkOf(d);if(!lvWk[w])lvWk[w]=(lv&&lv.n)||c.n||'Leave'}}
   for(let d=start;d<ex;d=addD(d,1)){
     const k=ymd(d);let c=S.cal[k]||{};
     const lv=inLeave(k);
-    let t=c.o||(lv?'A':0)||c.a||c.w||(k<=rEnd?'O':st.week[dowM(d)]);
-    if(lv&&!c.o&&!c.n)c={...c,n:lv.n||'Leave'};
+    const lw=lvWk[wkOf(d)];
+    let t=c.o||(lv||lw?'A':0)||c.a||c.w||(k<=rEnd?'O':st.week[dowM(d)]);
+    if((lv||lw)&&!c.o&&!c.n)c={...c,n:(lv&&lv.n)||lw||'Leave'};
     if(t==='O'&&(prev==='N'||prev==='F'))t='R';
     if(t==='N'&&prev!=='N'&&prev!=='F'&&!c.o)t='F';
     let cap=Math.max(0,(+st.caps[t]||0)-(+c.l||0));
