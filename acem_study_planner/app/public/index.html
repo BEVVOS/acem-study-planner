@@ -1,0 +1,738 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fellowship Exam Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Planner">
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, serious study tool for a registrar
+   IDEA the ED staff roster and tracking board: shift-coloured days, triage-style colour codes
+   PICTURE year roster heatmap (shift colour + hours logged) with the cumulative hours curve above it
+   COLOUR white ground, deep navy band, triage orange accent, roster colours for shifts
+   TYPE Barlow Condensed (signage) + Barlow
+   LAYOUT header band with big numbers; chart + roster full width; then log/today beside week plan; topics; setup */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d131c);--ink:light-dark(#0f1720,#e8edf3);--mute:light-dark(#5b6675,#9aa6b5);--line:light-dark(#e2e6eb,#243041);--panel:light-dark(#f5f7f9,#141c27);--band:light-dark(#102a43,#0a1a2c);--bandink:#f2f5f8;--acc:#f26b1d;--accs:light-dark(#c4500f,#ff8a45);--ok:light-dark(#1f8a55,#4cc489);--bad:light-dark(#c62828,#ff6b6b);
+--tD:#f5c84c;--tE:#f2924f;--tN:#4657c9;--tS:#b06fd8;--tO:#3fae72;--tR:#9fb0f2;--tL:#18a5a5;--tA:#b4b8c4;--tT:#e05a8a;--tF:#7a86e0;--tY:#d9b45a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,4.6vw,50px);font-weight:700}
+.sub{color:#b9c6d4;margin:6px 0 0;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:28px}
+.stat .num{font-size:clamp(34px,4.4vw,54px);font-weight:700;white-space:nowrap}
+.stat .num small{font-size:.5em;color:#b9c6d4;font-weight:600}
+.stat div:last-child{font-size:14px;color:#b9c6d4}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:600}
+h2{font-size:28px;font-weight:700;margin-bottom:6px}
+.lede{color:var(--mute);margin:0 0 14px;font-size:15px}
+.fig{position:relative;height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Barlow,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.scroll{overflow-x:auto}
+.roster{display:grid;grid-template-rows:16px repeat(7,18px) 6px;grid-auto-flow:column;grid-auto-columns:minmax(11px,1fr);gap:3px;min-width:640px;margin-top:10px}
+.roster .m{font-size:12px;color:var(--mute);white-space:nowrap;overflow:visible}
+.cell{position:relative;border-radius:3px;background:var(--c);cursor:pointer;border:0;padding:0;overflow:hidden;opacity:.9}
+.cell.past{opacity:.45}
+.cell i{position:absolute;left:0;right:0;bottom:0;background:var(--ink);opacity:.85}
+.cell.today{outline:2px solid var(--acc);outline-offset:1px;opacity:1}
+.cell.over::after{content:"";position:absolute;top:1px;right:1px;width:4px;height:4px;border-radius:50%;background:var(--ink)}
+.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+.ph{border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:7px;padding:8px 10px;width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+.chk input{margin-top:4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
+button{font:600 15px Barlow,sans-serif;border-radius:7px;border:1px solid transparent;padding:9px 16px;cursor:pointer;min-height:40px}
+.pri{background:var(--acc);color:#fff}.pri:hover{background:var(--accs)}
+.sec{background:transparent;border-color:color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink)}.sec:hover{background:var(--panel)}
+button:focus-visible,input:focus-visible,select:focus-visible,.cell:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.focus{display:flex;gap:8px;flex-wrap:wrap}
+.focus input{position:absolute;opacity:0;width:1px}
+.focus label{flex:1;min-width:90px;margin:0;text-align:center;padding:9px 6px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:7px;cursor:pointer;font-weight:500}
+.focus input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.focus input:focus-visible+label{outline:2px solid var(--acc)}
+.today-n{font-family:"Barlow Condensed";font-size:56px;font-weight:700;line-height:1}
+.wk{list-style:none;margin:0;padding:0}
+.wk li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wk li b{font-weight:600}
+.wk .blk{display:block;font-size:13px;color:var(--mute)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.tag::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:14px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.now td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.conf{display:flex;gap:3px}
+.conf button{min-height:28px;width:28px;padding:0;border-radius:5px;background:var(--line);color:var(--ink);font-size:13px}
+.conf button.on{background:var(--tN);color:#fff}
+.note{font-size:14px;color:var(--mute)}
+.warn{color:var(--bad);font-weight:600}
+.good{color:var(--ok);font-weight:600}
+.msg{font-size:14px;margin-top:8px;min-height:1.2em}
+.capgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.wkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wkgrid select{padding:8px 4px;font-size:15px}
+details summary{cursor:pointer;font-weight:600}
+.del{background:none;border:0;color:var(--mute);min-height:32px;padding:4px 8px}
+.del.arm{color:var(--bad)}
+.banner{background:color-mix(in srgb,var(--acc) 15%,var(--bg));border:1px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:14px;margin-top:12px}
+h3{font:700 21px "Barlow Condensed",Barlow,sans-serif;margin:20px 0 6px}
+.calhd{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.calnav{display:flex;gap:6px}
+.calnav button{min-width:44px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.mgrid .dh{font-size:13px;color:var(--mute);font-weight:600;padding:0 4px}
+button.md{position:relative;min-height:100px;border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 11px;background:var(--bg);text-align:left;font:15px/1.3 Barlow,sans-serif;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;overflow:hidden}
+button.md::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+button.md:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.md.out{opacity:.35;cursor:default}
+.md.past{background:var(--panel)}
+.md.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.md.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.md .dn{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:4px}
+.md .dn .ed{width:6px;height:6px;border-radius:50%;background:var(--ink);align-self:center}
+.md .sh{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md .hrs{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:22px;line-height:1.05;margin-top:auto}
+.md .hrs small{font-size:13px;color:var(--mute);font-weight:600}
+.md .hrs.met{color:var(--ok)}
+.md .tp{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.md.exam{background:var(--band);color:var(--bandink)}
+.sync{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+@media(max-width:600px){button.md{min-height:62px;padding:4px 3px 4px 8px}.md .tp,.md .sh{display:none}.md .hrs{font-size:16px}.md .hrs small{display:none}.md .dn{font-size:12px}.mgrid{gap:3px}}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.hd{grid-template-columns:minmax(0,1fr)}.stats{gap:20px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.hide-s{display:none}.wkgrid select{font-size:13px}}
+</style>
+
+<header class="band"><div class="wrap hd">
+  <div><h1>ACEM written exam<br>1000-hour plan</h1>
+  <p class="sub" id="subline">Planned around your roster and life calendar.</p></div>
+  <div class="stats">
+    <div class="stat"><div class="num" id="sDone">0<small> / 1000 h</small></div><div>high-quality hours</div></div>
+    <div class="stat"><div class="num" id="sDays">0</div><div>days to exam</div></div>
+    <div class="stat"><div class="num" id="sPace">–</div><div id="sPaceL">pace</div></div>
+  </div>
+</div></header>
+
+<section class="band" style="padding-bottom:0"><div class="wrap">
+  <div class="calhd"><h2 id="calTitle">Study calendar</h2>
+    <div class="calnav"><button class="sec" type="button" id="calPrev" aria-label="Previous month">‹</button><button class="sec" type="button" id="calToday">Today</button><button class="sec" type="button" id="calNext" aria-label="Next month">›</button></div></div>
+  <p class="lede" id="calLede" style="margin-top:6px">Each day shows your shift, the study target and the topic block. Tap a day to change its type or add life commitments.</p>
+  <div class="mgrid" id="mgrid"></div>
+  <div id="dayEd" class="panel" hidden style="margin-top:12px"></div>
+  <div id="store" class="banner" hidden></div>
+  <div id="syncBan" class="note" style="margin-top:8px"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="chartTitle">Hours banked against the plan</h2>
+  <p class="lede" id="chartLede"></p>
+  <div class="fig" id="fig"></div>
+  <div class="scroll"><div class="roster" id="roster"></div></div>
+  <div class="legend" id="legend"></div>
+  <p class="note">The whole plan at a glance. Each square is a day, coloured by shift. The dark fill is hours logged against that day's target. The strip under each week shows the curriculum cycle. A dot marks a day you've edited.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="panel">
+    <h2>Log a session</h2>
+    <form id="logf">
+      <div class="row">
+        <div><label for="lDate">Date</label><input type="date" id="lDate" required></div>
+        <div><label for="lHrs">Hours</label><input type="number" id="lHrs" min="0.25" max="14" step="0.25" value="1.5" required></div>
+      </div>
+      <div class="row">
+        <div><label for="lTopic">Topic</label><select id="lTopic"></select></div>
+        <div><label for="lMode">Method</label><select id="lMode"></select></div>
+      </div>
+      <label>Focus quality</label>
+      <div class="focus" style="margin-bottom:12px">
+        <input type="radio" name="q" id="q3" value="3" checked><label for="q3">Deep</label>
+        <input type="radio" name="q" id="q2" value="2"><label for="q2">Solid</label>
+        <input type="radio" name="q" id="q1" value="1"><label for="q1">Patchy</label>
+      </div>
+      <div style="margin-bottom:12px"><label for="lNote">Note (optional)</label><input id="lNote" maxlength="200" placeholder="e.g. 40 tox MCQs, 72% correct"></div>
+      <button class="pri" type="submit">Log session</button>
+      <div class="msg" id="logMsg"></div>
+    </form>
+    <p class="note">Deep and Solid hours count toward 1000. Patchy hours are logged but not counted.</p>
+  </div>
+  <div>
+    <h2 id="todayH">Today</h2>
+    <div style="display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:6px"><div class="today-n" id="tNum">0 h</div><div id="tType" class="note"></div></div>
+    <p class="lede" id="tFocus"></p>
+    <h2 style="font-size:22px;margin-top:18px">Next 7 days</h2>
+    <ul class="wk" id="week"></ul>
+    <p class="note" id="wkSum"></p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="topH">Topics</h2>
+  <p class="lede" id="topLede">The curriculum runs twice. Each cycle works through the topics in order, with time for each topic set by its weight, and finishes with mixed practice. Rate your confidence (1–5) so weak, under-studied areas come up for review first. Weights are a starting point based on the ACEM curriculum. Change them to suit you.</p>
+  <div class="scroll"><table id="topics"></table></div>
+  <p class="note" id="modeMix"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="panel">
+    <h2>Your calendar</h2>
+    <p class="lede">Your roster and personal calendar set each day's study time. Every sync or import replaces the last one of that kind, so added shifts, events and leave flow straight into the plan, and your own day edits are kept.</p>
+    <div class="sync">
+      <h3>Sync from Apple Calendar</h3>
+      <p class="note" style="margin:0 0 8px">Paste each calendar's public link from icloud.com (share icon → Public Calendar). The planner then keeps your roster and life events up to date by itself.</p>
+      <div style="margin-bottom:10px"><label for="urlW">Roster calendar link</label><input id="urlW" type="url" autocomplete="off" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…"></div>
+      <div style="margin-bottom:10px"><label for="urlL">Personal calendar link (optional)</label><input id="urlL" type="url" autocomplete="off" spellcheck="false" placeholder="webcal://…"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="button" id="syncNow">Sync now</button><button class="sec" type="button" id="instBtn" hidden>Install desktop app</button></div>
+      <div class="msg" id="syncMsg"></div>
+      <h3>Study sessions in Apple Calendar</h3>
+      <p class="note" style="margin:0 0 8px">Your plan for the next 90 days (hours, topic and cycle) and the exam day are kept up to date in an iCloud calendar of their own, so they show on your iPhone, iPad and Mac. It updates whenever the plan changes.</p>
+      <div class="msg" id="expMsg"></div>
+      <button class="sec" type="button" id="expBtn">Download as .ics instead</button>
+      <h3>Or import files by hand</h3>
+    <div class="row">
+      <div><label for="icsW">Work roster (.ics)</label><input type="file" id="icsW" accept=".ics,text/calendar"></div>
+      <div><label for="icsL">Life calendar (.ics)</label><input type="file" id="icsL" accept=".ics,text/calendar"></div>
+    </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="mixCal"> <span>My roster file also has personal events. Only events named like a shift count as shifts. Everything else is treated as a life event.</span></label>
+    <div class="msg" id="icsMsg"></div>
+    <div style="margin-top:14px"><label for="skw">Study-friendly shifts (names, comma separated)</label><input id="skw" placeholder="St Andrews, QXR"></div>
+    <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as a study-friendly shift with their own expected study hours. Re-import your roster after changing this.</p>
+    <p class="note" style="margin:10px 0 0">Shift start times set the day type: before 07:30 is an early shift (no study), 07:30 to 11:00 a day shift, 11:00 onwards an evening shift, and evening starts from 19:00 a night. Shifts named "T" or "teaching" are teaching shifts. Study sessions end 30 minutes before the shift starts. How other names are read: night, late, PM, AM, RDO, off, study leave. Annual leave, leave, break, holiday, trip or away block the whole day. Timed roster events without a recognised name are sorted by start time. Timed personal events take their hours off that day, and other all-day personal events take 3 h.</p>
+    <h3>Leave and breaks</h3>
+    <p class="note" style="margin:0 0 8px">Block out leave, holidays or a break. No study is planned on those days, and the hours move to the days around them.</p>
+    <div class="row"><div><label for="lvA">From</label><input type="date" id="lvA"></div><div><label for="lvB">To</label><input type="date" id="lvB"></div></div>
+    <div style="margin-bottom:10px"><label for="lvN">Label (optional)</label><input id="lvN" maxlength="60" placeholder="e.g. Annual leave"></div>
+    <button class="sec" type="button" id="lvAdd">Block out these days</button>
+    <div class="msg" id="lvMsg"></div>
+    <ul class="wk" id="lvList"></ul>
+    <label style="margin-top:14px">Usual week (used after your imported roster ends)</label>
+    <div class="wkgrid" id="wkdef"></div>
+    <div class="row" style="margin-top:14px">
+      <div><label for="stDate">Plan start</label><input type="date" id="stDate"></div>
+      <div><label for="exDate">Exam date</label><input type="date" id="exDate"></div>
+    </div>
+    <div class="row">
+      <div><label for="goalH">Goal (high-quality hours)</label><input type="number" id="goalH" min="100" max="3000" step="50"></div>
+      <div><label for="passM">Cycle length (months)</label><input type="number" id="passM" min="2" max="12" step="1"></div>
+    </div>
+    <button class="sec" type="button" id="clrCal">Clear imported calendars</button>
+  </div>
+  <div class="panel">
+    <h2>Study time by day type</h2>
+    <p class="lede">Realistic hours you can study on each kind of day. Shift hours are fixed targets: none before an early shift, 2 h before a day shift, 3 h before an evening shift, 3 h in the day before the first night of a run, and 5 h on a teaching day. The other day types scale up or down to hit your goal, so set what's sustainable, not heroic.</p>
+    <div class="capgrid" id="caps"></div>
+    <p class="note" style="margin-top:12px">Off after nights is used automatically for a day off that follows a night shift. The last 7 days before the exam are tapered to 60%.</p>
+    <details style="margin-top:12px"><summary>Session log</summary><div class="scroll"><table id="log"></table></div></details>
+  </div>
+</div></section>
+
+<script src="claude-shim.js"></script>
+<script>
+{
+const TYPES={Y:'Early shift (07:00)',D:'Day shift',T:'Teaching shift',E:'Evening shift',F:'First night shift',N:'Night shift',S:'Study-friendly shift',O:'Day off',R:'Off after nights',L:'Study leave',A:'Away / leave'};
+const ORDER=['Y','D','T','E','F','N','S','O','R','L','A'];
+const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Timed practice paper',1],['cards','Flashcards / recall',1],['group','Study group / teaching',1],['read','Reading / notes',0],['lect','Lectures / podcasts',0]];
+const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
+const DEF={examDate:'2027-11-01',goal:1000,start:'2026-12-01',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:3,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
+let S={set:JSON.parse(JSON.stringify(DEF)),cal:{},sess:[]};
+let selDay=null,db=null,refs=null,local=false,topicSet=false,calM=null,desk=null,win=false,syncing=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const f1=n=>(Math.round(n*10)/10).toLocaleString(undefined,{maximumFractionDigits:1});
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const dowM=d=>(d.getDay()+6)%7;
+const dm=d=>d.getDate()+' '+MON[d.getMonth()];
+const wt=k=>S.set.wt[k]??TOPICS.find(t=>t[0]===k)[2];
+const tname=k=>(TOPICS.find(t=>t[0]===k)||[,k])[1];
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let migrated=false;
+/* wv 2: four work days a week (day, day, evening, night) after the roster ends, and 2 h / 3 h before day / evening shifts. */
+const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;s.wv=3;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
+const FIXED=new Set(['Y','D','T','E','F','N']);
+/* Usual start times, used to time study sessions when the roster has no time for that day. */
+const START={D:'08:00',E:'13:30',Y:'07:00'};
+const inLeave=k=>(S.set.leave||[]).find(b=>k>=b.a&&k<=b.b);
+
+function model(){
+  const st=S.set,start=pd(st.start),ex=pd(st.examDate),todayS=ymd(new Date());
+  const days=[];let prev=null,rEnd='';
+  for(const k in S.cal)if(S.cal[k].w&&k>rEnd)rEnd=k;
+  for(let d=start;d<ex;d=addD(d,1)){
+    const k=ymd(d);let c=S.cal[k]||{};
+    const lv=inLeave(k);
+    let t=c.o||(lv?'A':0)||c.a||c.w||(k<=rEnd?'O':st.week[dowM(d)]);
+    if(lv&&!c.o&&!c.n)c={...c,n:lv.n||'Leave'};
+    if(t==='O'&&(prev==='N'||prev==='F'))t='R';
+    if(t==='N'&&prev!=='N'&&prev!=='F'&&!c.o)t='F';
+    let cap=Math.max(0,(+st.caps[t]||0)-(+c.l||0));
+    if((ex-d)/864e5<=7)cap*=0.6;
+    days.push({k,d,t,cap,c,fx:FIXED.has(t),over:!!(c.o||c.lo)});prev=t;
+  }
+  const done={},all={};let total=0,patchy=0;
+  for(const s of S.sess){all[s.date]=(all[s.date]||0)+s.hrs;if(s.q>=2){done[s.date]=(done[s.date]||0)+s.hrs;total+=s.hrs}else patchy+=s.hrs}
+  /* Shift days (day, evening, night) get their hours as a fixed target; the other day types scale to land the goal. */
+  let capAll=0,fixAll=0;for(const x of days){capAll+=x.cap;if(x.fx)fixAll+=x.cap}
+  const s0=capAll-fixAll>0?Math.max(0,(st.goal-fixAll)/(capAll-fixAll)):0;
+  let before=0,remCap=0,remFix=0;
+  for(const x of days){if(x.k<todayS)before+=done[x.k]||0;else{remCap+=x.cap;if(x.fx)remFix+=x.cap}}
+  for(const s of S.sess)if(s.date<st.start)before+=s.q>=2?s.hrs:0;
+  const need=Math.max(0,st.goal-before),scale=remCap?need/remCap:0;
+  const sf=remCap-remFix>0?Math.max(0,(need-remFix)/(remCap-remFix)):(need>remFix?Infinity:0);
+  let cp=0;for(const x of days){x.plan=x.fx?x.cap:x.cap*s0;cp+=x.plan;x.cumPlan=cp;x.tgt=x.k<todayS?x.plan:(x.fx?x.cap:x.cap*sf);x.done=done[x.k]||0}
+  const iT=days.findIndex(x=>x.k>=todayS);
+  const M={days,total,patchy,capAll,scale,sf,s0,need,remCap,remFix,todayS,iT,ex,before,rEnd};
+  M.ph=buildPhases(M);buildBlocks(M);
+  return M;
+}
+
+/* Two curriculum cycles. Cycle 1 = first passM months from the start. Cycle 2 = the same length again,
+   or whatever is left before the taper week if that's shorter (split evenly if it would be under half of cycle 1).
+   Any time after cycle 2 is exam practice. */
+function buildPhases(M){
+  const n=M.days.length;if(!n)return[];
+  const st=pd(S.set.start),L=Math.max(1,+S.set.passM||6);
+  const t=Math.max(1,n-7);
+  const cut=new Date(st.getFullYear(),st.getMonth()+L,st.getDate());
+  let a=M.days.findIndex(x=>x.d>=cut);
+  if(a<0||t-a<a*0.5)a=Math.round(t/2);
+  const b=Math.min(t,a*2);
+  const out=[{a:0,b:a,n:'Cycle 1',s:'C1',c:'var(--tN)',ar:50,cy:1},{a,b,n:'Cycle 2',s:'C2',c:'var(--tL)',ar:75,cy:2}];
+  if(b<t)out.push({a:b,b:t,n:'Exam practice',s:'Practice',c:'var(--acc)',ar:85,cy:0});
+  out.push({a:t,b:n,n:'Taper',s:'',c:'var(--tO)',ar:80,cy:0});
+  return out;
+}
+function phases(M){return M.ph}
+const phaseAt=(M,i)=>M.ph.find(p=>i>=p.a&&i<p.b)||M.ph[M.ph.length-1];
+
+/* Within each cycle, give each topic a block of consecutive days whose share of study capacity
+   matches its weight. Mixed practice is always last. */
+function buildBlocks(M){
+  M.blocks={};
+  const order=TOPICS.map(t=>t[0]);
+  const sw=order.reduce((a,k)=>a+wt(k),0)||1;
+  for(const p of M.ph){
+    if(!p.cy){for(let i=p.a;i<p.b;i++)M.days[i].topic='mixed';continue}
+    let tot=0;for(let i=p.a;i<p.b;i++)tot+=M.days[i].cap;
+    const useDays=tot<=0;if(useDays)tot=p.b-p.a;
+    let acc=0,j=0,bound=wt(order[0])/sw*tot;
+    for(let i=p.a;i<p.b;i++){
+      while(j<order.length-1&&acc>=bound-1e-9){j++;bound+=wt(order[j])/sw*tot}
+      const k=order[j],x=M.days[i];x.topic=k;x.cy=p.cy;
+      const key=k+p.cy;if(!M.blocks[key])M.blocks[key]={a:i,b:i};M.blocks[key].b=i;
+      acc+=useDays?1:x.cap;
+    }
+  }
+}
+
+function render(){
+  const M=model(),st=S.set;
+  const dLeft=Math.max(0,Math.round((M.ex-pd(M.todayS))/864e5));
+  $('sDone').innerHTML=esc(f1(M.total))+'<small> / '+esc(st.goal)+' h</small>';
+  $('sDays').textContent=dLeft;
+  const exS=M.ex.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('subline').textContent='Sitting '+exS+'. Two curriculum cycles, planned around your roster and life calendar.';
+  const planToDate=M.iT>0?M.days[M.iT-1].cumPlan:(M.iT<0&&M.days.length?M.days[M.days.length-1].cumPlan:0);
+  const diff=M.before-planToDate;
+  if(M.iT<=0&&M.before===0){$('sPace').textContent='Day 1';$('sPaceL').textContent=M.todayS<st.start?'starts '+pd(st.start).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'today'}
+  else{$('sPace').textContent=(diff>=0?'+':'−')+f1(Math.abs(diff))+' h';$('sPaceL').textContent=diff>=0?'ahead of plan':'behind plan'}
+  const feas=M.sf<=1;
+  $('chartTitle').textContent=!feas?'Your calendar is '+f1(M.need-M.remCap)+' h short of the goal':(M.sf<0.85?'The calendar has room for '+f1(M.capAll)+' h, so the plan uses '+Math.round(M.scale*100)+'% of it':'The plan needs '+Math.round(M.scale*100)+'% of your available study time');
+  let cyc='';if(M.ph.length>1){const c1=M.ph[0],c2=M.ph[1];const sp=p=>dm(M.days[p.a].d)+' to '+dm(M.days[Math.max(p.a,p.b-1)].d);cyc=' Cycle 1 runs '+sp(c1)+', cycle 2 runs '+sp(c2)+'.'}
+  $('chartLede').textContent=(feas?'Shift days get a fixed '+S.set.caps.D+' h before a day shift and '+S.set.caps.E+' h before an evening shift. Days off and leave days are set at '+Math.round(M.sf*100)+'% of their hours, so the remaining '+f1(M.need)+' h lands by the exam. A new shift, event or leave spreads across the days left.':'Even with every available hour, you would reach about '+f1(M.before+M.remCap)+' h. Raise hours per day type, add study leave, or move the goal.')+cyc;
+  if(!topicSet&&M.days.length){const x=M.days[M.iT<0?M.days.length-1:M.iT];if(x&&x.topic){$('lTopic').value=x.topic;topicSet=true}}
+  drawMonth(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);pushStudy(M);
+}
+
+const SHORT={Y:'Early',T:'Teaching',F:'First night',D:'Day',E:'Evening',N:'Night',S:'Study shift',O:'Off',R:'Post-nights',L:'Study leave',A:'Leave'};
+function drawMonth(M){
+  const exK=S.set.examDate;
+  if(!calM){const t=pd(M.todayS),s=pd(S.set.start);const b=t<s?s:t;calM=new Date(b.getFullYear(),b.getMonth(),1)}
+  $('calTitle').textContent=MON[calM.getMonth()]+' '+calM.getFullYear();
+  const byK={};for(const x of M.days)byK[x.k]=x;
+  let h=DOW.map(d=>`<div class="dh">${d}</div>`).join('');
+  const first=calM,off=dowM(first),dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const cells=Math.ceil((off+dim)/7)*7;
+  for(let i=0;i<cells;i++){const d=addD(first,i-off),k=ymd(d),x=byK[k],inM=d.getMonth()===first.getMonth();
+    const dn=`${d.getDate()}${d.getDate()===1?' '+MON[d.getMonth()]:''}`;
+    if(k===exK){h+=`<button type="button" class="md exam" style="--c:var(--acc)" disabled><span class="dn">${dn}</span><span class="hrs">Exam</span><span class="tp">ACEM written</span></button>`;continue}
+    if(!x){h+=`<button type="button" class="md out" style="--c:transparent;${inM?'':'visibility:hidden'}" disabled><span class="dn">${dn}</span></button>`;continue}
+    const met=x.tgt>0&&x.done>=x.tgt-0.05;
+    const cls=['md',x.k<M.todayS?'past':'',x.k===M.todayS?'today':'',x.k===selDay?'sel':''].join(' ');
+    const hrs=x.done?`${f1(x.done)}<small> / ${f1(x.tgt)} h</small>`:x.tgt<0.05?'<small>No study</small>':`${f1(x.tgt)}<small> h</small>`;
+    h+=`<button type="button" class="${cls}" style="--c:var(--t${x.t});${inM?'':'opacity:.4'}" data-k="${x.k}" aria-label="${esc(d.toDateString()+', '+TYPES[x.t]+', target '+f1(x.tgt)+' hours, '+tname(x.topic))}"><span class="dn">${dn}${x.over?'<span class="ed" title="Edited"></span>':''}</span><span class="sh">${esc(SHORT[x.t]+(x.c.n?' · '+x.c.n:'')+(x.c.l?' · −'+f1(x.c.l)+' h life':''))}</span><span class="hrs${met?' met':''}">${hrs}</span><span class="tp">${esc(tname(x.topic))}</span></button>`}
+  $('mgrid').innerHTML=h;
+}
+
+/* ---- Apple Calendar sync (desktop app) and export ---- */
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+function syncUI(M){
+  const sy=S.set.sync||{},has=!!(S.set.urlW||S.set.urlL);
+  const last=Math.max(sy.w||0,sy.l||0);
+  $('syncNow').hidden=!desk;
+  if(document.activeElement!==$('urlW'))$('urlW').value=S.set.urlW||'';
+  if(document.activeElement!==$('urlL'))$('urlL').value=S.set.urlL||'';
+  if(!syncing&&!$('syncMsg').dataset.hold)$('syncMsg').textContent=!has?'':desk?'Syncs when you open the planner and every hour while it stays open. Last synced '+ago(last)+'.':'Auto-sync runs in the tracker\'s desktop app. Install it from the button above or from this artifact\'s menu in the Claude desktop app. Last synced '+ago(last)+'.';
+  const rEnd=(M||model()).rEnd;
+  $('syncBan').textContent=[rEnd?'Roster loaded to '+dm(pd(rEnd))+' '+pd(rEnd).getFullYear()+'. Days with no shift before then are days off, and your usual week fills in after it.':'No roster loaded yet, so every day follows your usual week.',has?'Calendar last synced '+ago(last)+'.':''].join(' ');
+}
+function calURL(u){u=String(u||'').trim().replace(/^webcals?:\/\//i,'https://');
+  if(!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?\/[A-Za-z0-9\/_\-.~?=&+,;:@]*$/.test(u))throw new Error('That link doesn\'t look like a calendar link. Copy it again from icloud.com.');return u}
+async function fetchCal(url,kind){
+  const u=calURL(url);
+  const r=await fetch('api/fetch-ics?url='+encodeURIComponent(u),{cache:'no-store'});
+  if(!r.ok){let m='';try{m=(await r.json()).error||''}catch(e){}
+    throw new Error(/HTTP 40[34]/.test(m)?'The calendar link was refused. Check Public Calendar is still ticked on icloud.com.':'Couldn\'t download the calendar'+(m?' ('+m+')':'')+'.')}
+  return r.text();
+}
+async function syncAll(manual){
+  if(!desk||syncing)return;const jobs=[['w',S.set.urlW],['l',S.set.urlL]].filter(j=>j[1]);
+  if(!jobs.length){if(manual)$('syncMsg').textContent='Paste a calendar link first.';return}
+  syncing=true;$('syncNow').disabled=true;$('syncMsg').dataset.hold='';$('syncMsg').textContent='Syncing…';const out=[];
+  try{for(const[k,u]of jobs){const txt=await fetchCal(u,k);out.push(importText(txt,k));S.set.sync={...(S.set.sync||{}),[k]:Date.now()}}
+    saveSet();$('syncMsg').innerHTML=out.join(' ');$('syncMsg').dataset.hold='1';setTimeout(()=>{delete $('syncMsg').dataset.hold;syncUI()},15000)}
+  catch(e){const m=String(e&&e.message||e);$('syncMsg').innerHTML='<span class="warn">'+esc(/^EPERM/.test(m)?'Sync needs the desktop app\'s full access to download your calendar. Allow it when asked, or turn it on in the app\'s permissions.':m.replace(/^E[A-Z]+:\s*/,''))+'</span>';$('syncMsg').dataset.hold='1'}
+  finally{syncing=false;$('syncNow').disabled=false;render()}
+}
+async function autoSync(){
+  if(!desk||syncing||!(S.set.urlW||S.set.urlL))return;
+  const sy=S.set.sync||{};if(Date.now()-Math.max(sy.w||0,sy.l||0)<45*6e4)return;
+  syncAll(false);
+}
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#102a43';g.beginPath();g.roundRect(0,0,256,256,52);g.fill();
+  const cols=['#f5c84c','#f2924f','#4657c9','#b06fd8','#3fae72','#18a5a5'];
+  for(let r=0;r<4;r++)for(let q=0;q<5;q++){g.fillStyle=cols[(r*5+q)%cols.length];g.globalAlpha=r*5+q<13?1:.35;g.beginPath();g.roundRect(34+q*39,62+r*39,31,31,7);g.fill()}
+  g.globalAlpha=1;g.fillStyle='#f26b1d';g.fillRect(34,32,188,14);return c.toDataURL('image/png')}
+async function deskInit(){
+  desk={server:true};win=false;syncUI();
+  setTimeout(autoSync,3000);setInterval(autoSync,36e5);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoSync()});
+}
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsFold=l=>{const out=[];let s=l;while(s.length>73){out.push(s.slice(0,73));s=' '+s.slice(73)}out.push(s);return out.join('\r\n')};
+const icsD=d=>ymd(d).replace(/-/g,'');
+function buildICS(){
+  const M=model(),now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ACEM tracker//Study plan//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ACEM study plan'];let n=0;
+  const ev=(uid,d,sum,desc)=>{L.push('BEGIN:VEVENT','UID:'+uid+'@acem-tracker','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+icsD(d),'DTEND;VALUE=DATE:'+icsD(addD(d,1)),'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(desc),'TRANSP:TRANSPARENT','END:VEVENT');n++};
+  for(let i=Math.max(0,M.iT);i>=0&&i<M.days.length;i++){const x=M.days[i];const left=x.k===M.todayS?Math.max(0,x.tgt-x.done):x.tgt;if(left<0.25)continue;
+    const p=phaseAt(M,i);ev('plan-'+icsD(x.d),x.d,'Study '+f1(left)+' h · '+tname(x.topic),p.n+' · '+TYPES[x.t]+(x.c.n?' ('+x.c.n+')':'')+'. Aim for at least '+p.ar+'% active recall.')}
+  for(const s of S.sess){const d=pd(s.date),m=MODES.find(m=>m[0]===s.mode);ev('log-'+String(s.id).replace(/[^A-Za-z0-9_-]/g,''),d,'Studied '+f1(s.hrs)+' h · '+tname(s.topic),(m?m[1]:'')+' · '+(['','Patchy','Solid','Deep'][s.q]||'')+(s.note?'. '+s.note:''))}
+  ev('exam-'+S.set.examDate.replace(/-/g,''),pd(S.set.examDate),'ACEM written exam','Good luck.');
+  L.push('END:VCALENDAR');return{text:L.map(icsFold).join('\r\n')+'\r\n',n};
+}
+function exportPlan(){
+  const{text,n}=buildICS();const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));a.download='ACEM study plan.ics';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  $('expMsg').innerHTML='<span class="good">Downloaded '+n+' events.</span> Only needed if the iCloud study calendar is turned off.';
+}
+/* Mirror the plan (next 90 days + exam day) into the iCloud study calendar. The server diffs and
+   only writes changed days. Waits until saved settings and calendar have loaded, so a default plan never overwrites it. */
+let pushT=null,pushLast='';
+/* Day and evening shifts: study ends 30 min before the shift starts (travel), e.g. 05:30–07:30 before an 08:00 start. */
+function studyTime(x,hrs){
+  if(x.t!=='D'&&x.t!=='E')return null;
+  const st=x.c.st||START[x.t];if(!st)return null;
+  const[h,m]=st.split(':').map(Number);const end=h*60+m-30;const beg=end-Math.round(hrs*4)*15;
+  if(beg<0)return null;const hm=v=>pad(Math.floor(v/60))+':'+pad(v%60);return[hm(beg),hm(end)];
+}
+function studyEvents(M){
+  const ev=[];
+  for(let i=Math.max(0,M.iT);i>=0&&i<M.days.length&&i<M.iT+90;i++){const x=M.days[i];const left=x.k===M.todayS?Math.max(0,x.tgt-x.done):x.tgt;if(left<0.25)continue;
+    const p=phaseAt(M,i),tm=studyTime(x,left);ev.push({uid:'plan-'+icsD(x.d),date:x.k,start:tm&&tm[0],end:tm&&tm[1],title:'Study '+f1(left)+' h · '+tname(x.topic),description:p.n+' · '+TYPES[x.t]+(x.c.n?' ('+x.c.n+')':'')+'. Aim for at least '+p.ar+'% active recall.'})}
+  ev.push({uid:'exam-'+S.set.examDate.replace(/-/g,''),date:S.set.examDate,title:'ACEM written exam',description:'Good luck.'});
+  return ev;
+}
+function pushStudy(M){
+  if(local||!db||!window.__acemLoaded||!window.__acemLoaded())return;
+  const ev=studyEvents(M),sig=JSON.stringify(ev);if(sig===pushLast)return;
+  clearTimeout(pushT);pushT=setTimeout(()=>{pushLast=sig;
+    fetch('api/doc?key=study-events',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:{events:ev,at:Date.now()}})}).then(()=>setTimeout(studyStatus,4000)).catch(()=>{pushLast=''})},3000);
+}
+async function studyStatus(){
+  try{const r=await (await fetch('api/study-sync',{cache:'no-store'})).json();const m=$('expMsg');if(m.dataset.hold)return;
+    m.innerHTML=!r.configured?'<span class="warn">iCloud calendar is off.</span> Add your Apple ID and an app-specific password in Home Assistant → Settings → Apps → ACEM Study Planner → Configuration.'
+      :r.status==='error'?'<span class="warn">'+esc(r.error)+'</span>'
+      :r.lastSync?'<span class="good">"'+esc(r.calendarName)+'" calendar up to date</span> ('+ago(Date.parse(r.lastSync))+(r.counts?', '+r.counts.total+' days':'')+').':'Updating "'+esc(r.calendarName)+'"…'}catch(e){}
+}
+function drawChart(M){
+  const box=$('fig'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  const st=S.set,ml=42,mr=W<520?12:96,mt=16,mb=26,iw=W-ml-mr,ih=H-mt-mb,n=M.days.length;if(!n){box.innerHTML='';return}
+  const ymax=Math.max(st.goal,M.before+M.remCap*Math.min(1,M.scale))*1.08;
+  const x=i=>ml+iw*i/(n-1||1),y=v=>mt+ih*(1-v/ymax);
+  let g='';
+  M.ph.forEach(p=>{const xb=x(Math.min(n-1,p.b));g+=`<rect x="${x(p.a)}" y="${mt}" width="${Math.max(0,xb-x(p.a))}" height="${ih}" fill="${p.c}" opacity=".07"/>`+(xb-x(p.a)>40?`<text x="${x(p.a)+6}" y="${mt+ih-8}" style="stroke-width:3px">${esc(W<520?p.s:p.n)}</text>`:'')});
+  const step=ymax>1500?500:ymax>600?250:100;
+  for(let v=0;v<=ymax;v+=step)g+=`<line x1="${ml}" x2="${ml+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  let lastM=-1;M.days.forEach((d,i)=>{const m=d.d.getMonth();if(m!==lastM&&d.d.getDate()<=7){lastM=m;if(W>=520||m%2===0)g+=`<text x="${x(i)}" y="${H-6}">${MON[m]}</text>`}});
+  g+=`<line x1="${ml}" x2="${ml+iw}" y1="${y(st.goal)}" y2="${y(st.goal)}" stroke="var(--ink)" stroke-dasharray="2 4"/>`;
+  const pl=M.days.map((d,i)=>`${x(i)},${y(d.cumPlan)}`).join(' ');
+  g+=`<polyline points="${pl}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  const iT=M.iT<0?n:M.iT;
+  if(iT>0){let c=0;const pts=[];for(let i=0;i<iT;i++){c+=M.days[i].done;pts.push([x(i),y(c)])}
+    g+=`<polygon points="${x(0)},${y(0)} ${pts.map(p=>p.join(',')).join(' ')} ${pts[pts.length-1][0]},${y(0)}" fill="var(--acc)" opacity=".18"/><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3"/>`}
+  if(iT<n){let c=M.before;const pts=[[x(Math.max(0,iT-1)),y(c)]];for(let i=iT;i<n;i++){c+=M.days[i].tgt;pts.push([x(i),y(c)])}
+    g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+    g+=`<circle cx="${x(Math.max(0,iT-1))}" cy="${y(M.before)}" r="5" fill="var(--acc)"/>`;
+    if(W>=520){g+=`<text x="${ml+iw+8}" y="${y(st.goal)+4}" style="fill:var(--ink);font-weight:600">Goal ${st.goal} h</text><text x="${ml+iw+8}" y="${y(c)+(Math.abs(y(c)-y(st.goal))<16?18:4)}" style="fill:var(--accs);font-weight:600">On track ${f1(c)} h</text>`}}
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative study hours: actual, planned and projected">${g}</svg>`;
+}
+
+function drawRoster(M){
+  const r=$('roster');if(!M.days.length){r.innerHTML='';return}
+  const first=M.days[0].d,off=dowM(first);let h='';
+  const weeks=Math.ceil((off+M.days.length)/7);
+  for(let w=0;w<weeks;w++){
+    const d0=addD(first,w*7-off);
+    h+=`<div class="m" style="grid-row:1">${w===0||addD(d0,6).getDate()<=7?MON[addD(d0,6).getMonth()]:''}</div>`;
+    for(let j=0;j<7;j++){const i=w*7+j-off,x=M.days[i];
+      if(!x){h+='<div></div>';continue}
+      const fill=x.tgt>0?Math.min(1,x.done/x.tgt):(x.done>0?1:0);
+      const cls=['cell',x.k<M.todayS?'past':'',x.k===M.todayS?'today':'',x.over?'over':'',x.k===selDay?'sel':''].join(' ');
+      h+=`<button class="${cls}" style="--c:var(--t${x.t})" data-k="${x.k}" title="${esc(x.d.toDateString()+' · '+TYPES[x.t]+(x.c.n?' ('+x.c.n+')':'')+' · '+tname(x.topic)+' · target '+f1(x.tgt)+' h · done '+f1(x.done)+' h')}" aria-label="${x.d.toDateString()}, ${TYPES[x.t]}"><i style="height:${fill*100}%"></i></button>`}
+    const i0=Math.max(0,w*7-off),p=phaseAt(M,i0);
+    h+=`<div class="ph" style="background:${p.c}" title="${esc(p.n)}"></div>`;
+  }
+  r.innerHTML=h;
+  $('legend').innerHTML=ORDER.map(t=>`<span style="--c:var(--t${t})">${TYPES[t]} · ${S.set.caps[t]} h</span>`).join('')+M.ph.filter(p=>p.n).map(p=>`<span style="--c:${p.c}">${esc(p.n)} strip</span>`).join('');
+}
+
+function topicStats(){
+  const by={},goal=S.set.goal,sw=TOPICS.reduce((a,t)=>a+wt(t[0]),0)||1;
+  for(const s of S.sess)if(s.q>=2)by[s.topic]=(by[s.topic]||0)+s.hrs;
+  return TOPICS.map(([k,n])=>{const tg=goal*wt(k)/sw,dn=by[k]||0,cf=S.set.conf[k]||0;return{k,n,tg,dn,cf,score:(Math.max(0,tg-dn)/(tg||1))*(6-(cf||2.5))}});
+}
+function drawToday(M){
+  const i=M.iT<0?-1:M.iT,x=M.days[i];
+  if(!x){$('todayH').textContent='Exam time';$('tNum').textContent='';$('tType').textContent='';$('week').innerHTML='';$('wkSum').textContent='';$('tFocus').textContent='';return}
+  const isToday=x.k===M.todayS;
+  $('todayH').textContent=isToday?'Today':'First day: '+x.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+  const left=Math.max(0,x.tgt-x.done);
+  $('tNum').textContent=f1(left)+' h';
+  $('tType').innerHTML=`<span class="tag" style="--c:var(--t${x.t})">${TYPES[x.t]}</span>${x.c.n?' · '+esc(x.c.n):''}<br>${x.done?f1(x.done)+' h done of '+f1(x.tgt)+' h':'target '+f1(x.tgt)+' h'}`;
+  const ph=phaseAt(M,i);
+  const blk=x.cy?M.blocks[x.topic+x.cy]:null;
+  const ts=topicStats().filter(t=>t.k!=='mixed'&&t.k!==x.topic).sort((a,b)=>b.score-a.score).slice(0,2);
+  let f=ph.n==='Taper'?'Taper week. Light mixed practice and rest. ':(ph.n+': ');
+  if(ph.n!=='Taper')f+=x.cy?tname(x.topic)+(blk?' until '+dm(M.days[blk.b].d):'')+'. ':'mixed papers and exam technique. ';
+  f+='Review weak spots: '+ts.map(t=>t.n).join(', ')+'. Aim for at least '+ph.ar+'% of time on active recall (questions, SAQs, flashcards).';
+  $('tFocus').textContent=f;
+  let h='',sum=0;
+  for(let j=i;j<Math.min(M.days.length,i+7);j++){const y=M.days[j];sum+=y.tgt;
+    h+=`<li><b>${DOW[dowM(y.d)]} ${y.d.getDate()}</b><span><span class="tag" style="--c:var(--t${y.t})">${TYPES[y.t]}${y.c.l?' · −'+f1(y.c.l)+' h life':''}</span><span class="blk">${esc(tname(y.topic))}</span></span><span class="num" style="font-size:22px;font-weight:700;white-space:nowrap">${f1(y.tgt)} h</span></li>`}
+  $('week').innerHTML=h;
+  $('wkSum').textContent=f1(sum)+' h over the next 7 days. Average needed for the rest of the plan: '+f1(M.need/Math.max(1,(M.days.length-i)/7))+' h a week.';
+}
+function drawTopics(M){
+  const ts=topicStats(),cur=M.days[M.iT<0?M.days.length-1:M.iT];
+  const when=k=>[1,2].map(c=>{const b=M.blocks[k+c];return b?dm(M.days[b.a].d)+'–'+dm(M.days[b.b].d):'–'}).join('<br>');
+  $('topics').innerHTML='<tr><th>Topic</th><th class="hide-s">Cycle 1<br>Cycle 2</th><th class="n hide-s">Weight</th><th class="n">Done</th><th class="n">Target</th><th style="width:18%" class="hide-s">Progress</th><th>Confidence</th></tr>'+ts.map(t=>`<tr class="${cur&&cur.topic===t.k?'now':''}"><td>${esc(t.n)}</td><td class="hide-s note" style="white-space:nowrap">${when(t.k)}</td><td class="n hide-s"><input type="number" min="0" max="50" value="${wt(t.k)}" data-w="${t.k}" style="width:4.2em;padding:4px 6px;text-align:right" aria-label="Weight for ${esc(t.n)}"></td><td class="n">${f1(t.dn)}</td><td class="n">${Math.round(t.tg)}</td><td class="hide-s"><div class="bar"><i style="width:${Math.min(100,t.dn/(t.tg||1)*100)}%"></i></div></td><td><div class="conf">${[1,2,3,4,5].map(c=>`<button type="button" class="${t.cf>=c?'on':''}" data-c="${t.k}" data-v="${c}" aria-label="Confidence ${c}">${c}</button>`).join('')}</div></td></tr>`).join('');
+  const act=S.sess.filter(s=>s.q>=2&&(MODES.find(m=>m[0]===s.mode)||[])[2]).reduce((a,s)=>a+s.hrs,0);
+  $('modeMix').innerHTML=M.total?`Active recall share: <b>${Math.round(act/M.total*100)}%</b> of counted hours. ${M.patchy?esc(f1(M.patchy))+' patchy hours logged but not counted.':''}`:'No sessions logged yet. Your first one will show here.';
+}
+function drawLog(){
+  const s=[...S.sess].sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,60);
+  $('log').innerHTML=s.length?'<tr><th>Date</th><th>Topic</th><th class="n">Hours</th><th>Focus</th><th></th></tr>'+s.map(x=>`<tr><td style="white-space:nowrap">${esc(x.date.slice(5))}</td><td>${esc(tname(x.topic))}${x.note?'<div class="note">'+esc(x.note)+'</div>':''}</td><td class="n">${esc(f1(x.hrs))}</td><td>${['','Patchy','Solid','Deep'][x.q]||''}</td><td><button class="del" data-del="${esc(x.id)}">Delete</button></td></tr>`).join(''):'<tr><td class="note">Nothing logged yet.</td></tr>';
+}
+
+function dayEditor(k){
+  const ed=$('dayEd');selDay=k;if(!k){ed.hidden=true;render();return}
+  const M=model(),x=M.days.find(d=>d.k===k);if(!x)return;const c=S.cal[k]||{};
+  ed.hidden=false;
+  ed.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:22px">${esc(x.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h2><span class="note">${esc(tname(x.topic))} · target ${f1(x.tgt)} h · logged ${f1(x.done)} h${c.n?' · '+esc(c.n):''}</span></div>
+  <div class="row" style="margin-top:10px"><div><label for="edT">Day type</label><select id="edT">${ORDER.map(t=>`<option value="${t}" ${t===x.t?'selected':''}>${TYPES[t]}</option>`).join('')}</select></div>
+  <div><label for="edL">Life commitments (hours)</label><input id="edL" type="number" min="0" max="16" step="0.5" value="${+c.l||0}"></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="edS" type="button">Save day</button><button class="sec" id="edR" type="button">Reset to calendar</button><button class="sec" id="edX" type="button">Close</button></div>`;
+  render();
+  $('edS').onclick=()=>{const t=$('edT').value,l=+$('edL').value||0,cur={...(S.cal[k]||{})};cur.o=t;if(l!==(+cur.l||0)){cur.l=l;cur.lo=1}S.cal[k]=cur;saveCal();dayEditor(null)};
+  $('edR').onclick=()=>{const cur={...(S.cal[k]||{})};delete cur.o;if(cur.lo){delete cur.lo;cur.l=cur.li||0}S.cal[k]=cur;saveCal();dayEditor(null)};
+  $('edX').onclick=()=>dayEditor(null);
+}
+
+/* ---- ICS ---- */
+function parseDT(v){const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+  if(!m[4])return{d:new Date(+m[1],m[2]-1,+m[3]),all:true};
+  const a=[+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)];return{d:m[7]?new Date(Date.UTC(...a)):new Date(...a),all:false}}
+/* Moved or edited single occurrences of a repeating event come as separate VEVENTs with RECURRENCE-ID:
+   they replace that slot of the series. Cancelled events and slots are dropped. */
+function parseICS(txt){
+  const L=txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/),all=[];let c=null;
+  for(const l of L){if(l==='BEGIN:VEVENT')c={ex:[]};else if(l==='END:VEVENT'){if(c&&c.s)all.push(c);c=null}else if(c){const i=l.indexOf(':');if(i<0)continue;const key=l.slice(0,i),v=l.slice(i+1),nm=key.split(';')[0].toUpperCase();
+    if(nm==='DTSTART')c.s=parseDT(v);else if(nm==='DTEND')c.e=parseDT(v);else if(nm==='SUMMARY')c.sum=v.replace(/\\([,;\\])/g,'$1').replace(/\\n/gi,' ');else if(nm==='RRULE')c.rr=v;else if(nm==='DURATION')c.du=v;else if(nm==='STATUS')c.st=v;else if(nm==='UID')c.uid=v;
+    else if(nm==='EXDATE'){for(const x of v.split(',')){const p=parseDT(x);if(p)c.ex.push(ymd(p.d))}}
+    else if(nm==='RECURRENCE-ID'){const p=parseDT(v);if(p)c.rid=ymd(p.d)}}}
+  const series={};for(const e of all)if(!e.rid&&e.uid)series[e.uid]=e;
+  for(const e of all)if(e.rid&&series[e.uid])series[e.uid].ex.push(e.rid);
+  return all.filter(e=>e.st!=='CANCELLED'&&(!e.rid||!e.rr)&&!/@acem-tracker$/.test(e.uid||''));
+}
+function durMs(s){const m=s.match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);return m?((+m[1]||0)*7*864e5+(+m[2]||0)*864e5+(+m[3]||0)*36e5+(+m[4]||0)*6e4):0}
+function occurrences(e,limit){
+  const s=e.s.d,len=e.e?e.e.d-s:(e.du?durMs(e.du):(e.s.all?864e5:0));
+  if(!e.rr)return[[s,len]];
+  const p=Object.fromEntries(e.rr.split(';').map(x=>x.split('=')));const f=p.FREQ,iv=+p.INTERVAL||1,cnt=+p.COUNT||1e4,un=p.UNTIL?parseDT(p.UNTIL).d:limit;
+  if(f!=='DAILY'&&f!=='WEEKLY')return[[s,len]];
+  const BD=['SU','MO','TU','WE','TH','FR','SA'],by=p.BYDAY?p.BYDAY.split(',').map(x=>BD.indexOf(x.slice(-2))):[s.getDay()];
+  const out=[];const sw=addD(s,-dowM(s));const ex=new Set(e.ex||[]);
+  for(let i=0,n=0;i<800&&n<cnt;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i,s.getHours(),s.getMinutes());if(d>un||d>limit)break;
+    let ok=f==='DAILY'?i%iv===0:(Math.floor((addD(d,-dowM(d))-sw)/(7*864e5)+.01)%iv===0&&by.includes(d.getDay()));if(ok){n++;if(!ex.has(ymd(d)))out.push([d,len])}}
+  return out;
+}
+function studyShift(sum){const s=norm(sum);return (S.set.sk||'').split(',').map(norm).filter(Boolean).some(k=>s.includes(k))}
+/* strict: only name-matched events count (used when the roster calendar also holds personal events) */
+function classify(sum,start,len,all,strict){
+  const s=(sum||'').toLowerCase();
+  if(studyShift(sum))return'S';
+  if(/study leave|exam leave|study day/.test(s))return'L';
+  if(/annual leave|\bal\b|holiday|vacation|parental|long service|\bleave\b|\bbreak\b|\baway\b|\btrip\b/.test(s))return'A';
+  if(/\brdo\b|\boff\b|day off|zero/.test(s))return'O';
+  if(/teach|\bt\b|\btch\b/.test(s))return'T';
+  const named=/night|nocte|\bn\b|\bnd\b/.test(s)?'N':/evening|late|\bpm\b|\be\b|\blt\b|swing|afternoon/.test(s)?'E':/\bday shift\b|early|\bam\b|\bd\b|morning|\bshift\b/.test(s)?'D':null;
+  if(all)return named;
+  if(strict&&!named)return null;
+  /* Timed shifts: the start time decides. 07:00 starts leave no study time, 08:00 starts get study before work, 13:30 starts are evenings. */
+  const h=start.getHours()+start.getMinutes()/60;
+  if(h>=19||(h>=17&&len>=9*36e5))return'N';
+  if(h>=11)return'E';
+  if(h<7.5)return'Y';
+  return'D';
+}
+function importText(txt,kind){
+    if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('That isn\'t a calendar file. Check the link or file is an .ics export.');
+    const evs=parseICS(txt),st=pd(S.set.start),lim=pd(S.set.examDate);
+    const mix=kind==='w'&&!!S.set.mix;const cnt={};let n=0,skip=0,blk=0,lifeN=0;
+    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st}if(kind==='l'||mix){delete c.a;delete c.li;if(!c.lo)delete c.l}delete c.n;S.cal[k]=c}
+    const life=(e,d,len)=>{
+      if(e.s.all){const t=classify(e.sum,d,len,true,true);const days=Math.max(1,Math.round(len/864e5));
+        for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{})};
+          if(t==='L'||t==='O'){c.w=c.w||t;c.n=e.sum||''}else if(t==='A'){c.a='A';c.n=e.sum||'';blk++}else{c.li=(c.li||0)+3;if(!c.lo)c.l=c.li}
+          S.cal[k]=c;lifeN++}}
+      else{const k=ymd(d),c={...(S.cal[k]||{})};const hr=Math.min(12,len/36e5);c.li=(c.li||0)+hr;if(!c.lo)c.l=c.li;S.cal[k]=c;lifeN++}};
+    for(const e of evs)for(const[d,len]of occurrences(e,lim)){
+      if(d<st||d>=lim)continue;
+      if(kind==='w'){const t=classify(e.sum,d,len,e.s.all,mix);
+        if(t){const days=e.s.all?Math.max(1,Math.round(len/864e5)):1;
+          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0)c.st=pad(d.getHours())+':'+pad(d.getMinutes());if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
+        if(!mix){skip++;continue}}
+      life(e,d,len);
+    }
+    for(const k in S.cal)if(!Object.keys(S.cal[k]).length)delete S.cal[k];
+    saveCal();
+    const sh=ORDER.filter(t=>cnt[t]).map(t=>TYPES[t]+' '+cnt[t]).join(', ')||'none recognised';
+    return kind==='w'?`<span class="good">${kind==='w'?'Roster':''} ${n} shift days</span>: ${esc(sh)}.${mix?' '+lifeN+' personal events counted against study time.':''}${skip?' '+skip+' all-day items without a shift name were ignored.':''}`:`<span class="good">Life calendar: ${lifeN} events</span> before the exam${blk?', with '+blk+' days blocked for leave or breaks':''}.`;
+}
+function importICS(file,kind){
+  const rd=new FileReader();
+  rd.onload=()=>{try{$('icsMsg').innerHTML=importText(String(rd.result),kind);render()}
+    catch(err){$('icsMsg').innerHTML='<span class="warn">Couldn\'t read that file. Is it an .ics calendar export?</span>'}};
+  rd.readAsText(file);
+}
+
+/* ---- storage ---- */
+let tSet=null,chain=Promise.resolve();
+function q(fn){chain=chain.then(fn).catch(e=>{$('store').hidden=false;$('store').textContent=e&&e.code==='quota_exceeded'?'Storage is full: delete some old sessions.':'Couldn\'t save the last change. Check your connection and try again.'})}
+function lsSave(){try{localStorage.setItem('acemTracker',JSON.stringify(S))}catch(e){}}
+function saveSet(){if(local)return lsSave();clearTimeout(tSet);tSet=setTimeout(()=>{tSet=null;q(()=>refs.set.set(JSON.parse(JSON.stringify(S.set))))},700)}
+function saveCal(){if(local)return lsSave();q(()=>refs.cal.set({days:JSON.parse(JSON.stringify(S.cal))}))}
+function goLocal(msg){if(local)return;local=true;try{const v=JSON.parse(localStorage.getItem('acemTracker')||'null');if(v){S={set:fixSet(v.set||{}),cal:v.cal||{},sess:v.sess||[]}}}catch(e){}
+  $('store').hidden=false;$('store').textContent=msg;syncForm();render()}
+async function boot(){
+  try{
+    const cl=window.claude;if(!cl||!cl.use)return goLocal('Saving in this browser only. The planner server could not be reached.');
+    const timer=setTimeout(()=>{if(!db)goLocal('Can\'t reach your saved data yet. Changes are kept in this browser for now.')},10000);
+    const [d,u]=await Promise.all([cl.use('db'),cl.use('user')]);clearTimeout(timer);
+    const uid=u&&await u.id();
+    if(!d||!uid)return goLocal('Sign in to Claude to save across devices. Changes are kept in this browser for now.');
+    if(local)return;db=d;const base='data/users/'+uid;
+    refs={set:db.doc(base+'/settings'),cal:db.doc(base+'/calendar'),sess:db.doc(base+'/tracker').collection('sessions')};
+    refs.set.onSnapshot(s=>{if(s.exists&&!tSet){S.set=fixSet(s.data());if(migrated){migrated=false;saveSet()}syncForm();render()}},()=>{});
+    refs.cal.onSnapshot(s=>{S.cal=s.exists?{...(s.data().days||{})}:{};render()},()=>{});
+    refs.sess.onSnapshot(s=>{S.sess=s.docs.map(x=>({id:x.id,...x.data()}));render()},()=>{});
+  }catch(e){goLocal('Saving in this browser only.')}
+}
+
+/* ---- wiring ---- */
+function syncForm(){
+  $('exDate').value=S.set.examDate;$('stDate').value=S.set.start;$('goalH').value=S.set.goal;$('passM').value=S.set.passM;
+  if(document.activeElement!==$('skw'))$('skw').value=S.set.sk;$('mixCal').checked=!!S.set.mix;
+  $('wkdef').innerHTML=DOW.map((n,i)=>`<div><label for="wd${i}" style="font-size:13px">${n}</label><select id="wd${i}" data-wd="${i}">${['Y','D','T','E','N','S','O','L'].map(t=>`<option value="${t}" ${S.set.week[i]===t?'selected':''}>${{Y:'Early',D:'Day',T:'Teach',E:'Eve',N:'Night',S:'Study shift',O:'Off',L:'Study'}[t]}</option>`).join('')}</select></div>`).join('');
+  drawLeave();
+  $('caps').innerHTML=ORDER.map(t=>`<div><label for="cap${t}"><span class="tag" style="--c:var(--t${t});color:var(--ink)">${TYPES[t]}</span></label><input id="cap${t}" type="number" min="0" max="14" step="0.5" value="${S.set.caps[t]}" data-cap="${t}"></div>`).join('');
+}
+$('lTopic').innerHTML=TOPICS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
+$('lMode').innerHTML=MODES.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');
+$('lDate').value=ymd(new Date());
+$('logf').addEventListener('submit',e=>{e.preventDefault();
+  const hrs=+$('lHrs').value;if(!(hrs>0)){$('logMsg').textContent='Enter hours above zero.';return}
+  const s={date:$('lDate').value,hrs,topic:$('lTopic').value,mode:$('lMode').value,q:+document.querySelector('input[name=q]:checked').value,note:$('lNote').value.trim().slice(0,200),at:Date.now()};
+  if(local){s.id='s'+s.at;S.sess.push(s);lsSave();render()}else{const r=refs.sess.doc();q(()=>r.set(s))}
+  $('lNote').value='';$('logMsg').innerHTML=`<span class="good">Logged ${esc(f1(hrs))} h of ${esc($('lTopic').selectedOptions[0].text)}.</span>`;
+});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.k)dayEditor(t.dataset.k===selDay?null:t.dataset.k);
+  else if(t.dataset.c){const k=t.dataset.c,v=+t.dataset.v;S.set.conf={...S.set.conf,[k]:S.set.conf[k]===v?0:v};saveSet();render()}
+  else if(t.dataset.del){if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirm';setTimeout(()=>{t.classList.remove('arm');t.textContent='Delete'},3000);return}
+    const id=t.dataset.del;if(local){S.sess=S.sess.filter(x=>x.id!==id);lsSave();render()}else q(()=>refs.sess.doc(id).delete())}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.wd){S.set.week=[...S.set.week];S.set.week[+t.dataset.wd]=t.value;saveSet();render()}
+  else if(t.dataset.cap){S.set.caps={...S.set.caps,[t.dataset.cap]:Math.max(0,+t.value||0)};saveSet();render()}
+  else if(t.dataset.w){S.set.wt={...S.set.wt,[t.dataset.w]:Math.max(0,+t.value||0)};saveSet();render()}
+  else if(t.id==='exDate'&&t.value>S.set.start){S.set.examDate=t.value;saveSet();render()}
+  else if(t.id==='stDate'&&t.value&&t.value<S.set.examDate){S.set.start=t.value;saveSet();render()}
+  else if(t.id==='goalH'&&+t.value>0){S.set.goal=+t.value;saveSet();render()}
+  else if(t.id==='passM'&&+t.value>0){S.set.passM=Math.round(+t.value);saveSet();render()}
+  else if(t.id==='skw'){S.set.sk=t.value;saveSet();$('icsMsg').textContent='Study-friendly shift names saved. Re-import your roster to apply them.'}
+  else if(t.id==='mixCal'){S.set.mix=t.checked;saveSet()}
+  else if(t.id==='urlW'||t.id==='urlL'){const v=t.value.trim();try{if(v)calURL(v);S.set[t.id]=v;saveSet();delete $('syncMsg').dataset.hold;$('syncMsg').textContent=v?(desk?'Link saved. Press Sync now.':'Link saved. Auto-sync runs in the tracker\'s desktop app.'):'Link removed.'}catch(err){$('syncMsg').innerHTML='<span class="warn">'+esc(err.message)+'</span>';$('syncMsg').dataset.hold='1'}}
+  else if((t.id==='icsW'||t.id==='icsL')&&t.files[0]){importICS(t.files[0],t.id==='icsW'?'w':'l');t.value=''}
+});
+$('calPrev').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};
+$('calNext').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()};
+$('calToday').onclick=()=>{calM=null;render()};
+$('syncNow').onclick=()=>syncAll(true);
+$('expBtn').onclick=()=>exportPlan();
+$('clrCal').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to clear roster and life imports';setTimeout(()=>{b.dataset.arm='';b.textContent='Clear imported calendars'},3000);return}
+  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
+  saveCal();b.dataset.arm='';b.textContent='Clear imported calendars';$('icsMsg').textContent='Imported calendars cleared. Your own day edits are kept.';render()});
+const ro=new ResizeObserver(()=>drawChart(model()));ro.observe($('fig'));
+function drawLeave(){
+  const L=S.set.leave||[];
+  $('lvList').innerHTML=L.map((b,i)=>{const a=pd(b.a),z=pd(b.b),n=Math.round((z-a)/864e5)+1;
+    return `<li><b>${esc(dm(a))}</b><span>${esc(b.n||'Leave')}<span class="blk">${esc(dm(a)+' to '+dm(z)+' '+z.getFullYear()+' · '+n+' day'+(n>1?'s':''))}</span></span><button class="del" type="button" data-lv="${i}">Remove</button></li>`}).join('');
+}
+$('lvA').addEventListener('change',()=>{if($('lvA').value&&(!$('lvB').value||$('lvB').value<$('lvA').value))$('lvB').value=ymd(addD(pd($('lvA').value),6))});
+$('lvAdd').onclick=()=>{const a=$('lvA').value,b=$('lvB').value||a;
+  if(!a){$('lvMsg').innerHTML='<span class="warn">Pick a start date.</span>';return}
+  if(b<a){$('lvMsg').innerHTML='<span class="warn">The end date is before the start date.</span>';return}
+  S.set.leave=[...(S.set.leave||[]),{a,b,n:$('lvN').value.trim().slice(0,60)}].sort((x,y)=>x.a.localeCompare(y.a));
+  saveSet();$('lvA').value='';$('lvB').value='';$('lvN').value='';$('lvMsg').innerHTML='<span class="good">Leave blocked out.</span>';drawLeave();render()};
+$('lvList').addEventListener('click',e=>{const t=e.target.closest('button[data-lv]');if(!t)return;
+  if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirm';setTimeout(()=>{t.classList.remove('arm');t.textContent='Remove'},3000);return}
+  S.set.leave=(S.set.leave||[]).filter((_,i)=>i!==+t.dataset.lv);saveSet();$('lvMsg').textContent='';drawLeave();render()});
+syncForm();render();boot();deskInit();setTimeout(studyStatus,1500);
+}
+</script>
+
+</body></html>
