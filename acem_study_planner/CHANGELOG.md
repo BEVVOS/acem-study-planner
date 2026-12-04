@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1
+- The Topics section (topic blocks, weights and confidence) is now Topic blocks and weights, collapsed by default and placed after the Topic checklist.
+
 ## 0.7.0
 - Print study plan (Topic checklist section): a printer-friendly plan with the schedule of study blocks by date and cycle, the leave, then every topic in study order (ABG/ECG focus, Expert, High, General) numbered, with boxes for done, notes, flash cards and CRACKCast. Option to leave out finished topics. Printing from the browser menu prints the same plan.
 
