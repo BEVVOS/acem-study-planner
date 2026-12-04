@@ -491,8 +491,7 @@ function drawWeek(M){
     const st=studyText(M,x);if(x.t==='U')tbd=true;else tg+=x.tgt;dn+=x.done;
     h+=`<div class="wc ${x.k===M.todayS?'today':''} ${x.k<M.todayS?'past':''}" style="--c:var(--t${x.t})" data-dv="${x.k}" role="button" tabindex="0" aria-label="${esc(d.toDateString()+', open day')}">
       <div class="wd">${DOW[i]}<b>${d.getDate()} ${d.getDate()===1||i===0?MON[d.getMonth()]:''}</b></div>
-      <div class="blk2 shf">${esc(shiftText(x))}</div>
-      <div class="blk2 stu"><b>${esc(st.h)}</b>${esc(st.sub)}</div>
+      ${(()=>{const a=`<div class="blk2 shf">${esc(shiftText(x))}</div>`,b=`<div class="blk2 stu"><b>${esc(st.h)}</b>${esc(st.sub)}</div>`,tm=x.t==='U'?null:studyTime(x,x.tgt);return tm&&x.c.st&&tm[0]<x.c.st?b+a:a+b})()}
       ${x.c.l?`<div class="blk2 lif">Life: −${f1(x.c.l)} h</div>`:''}
       <div class="tp2">${esc(tname(x.topic))}</div></div>`}
   h+='</div>';
@@ -511,11 +510,10 @@ function drawDay(M){
   if(c.st){const y0=toY(c.st),y1=c.et&&c.et>c.st?toY(c.et):(H1-H0)*ph+8;tl+=`<div class="ev shf" style="--c:var(--t${x.t});top:${y0}px;height:${Math.max(24,y1-y0)}px">${esc(TYPES[x.t]+(c.n?' · '+c.n:''))}<br><small>${esc(c.st+(c.et?'–'+c.et:''))}</small></div>`}
   if(tm){const y0=toY(tm[0]),y1=toY(tm[1]);tl+=`<div class="ev stu" style="top:${y0}px;height:${Math.max(24,y1-y0)}px">Study ${esc(f1(x.tgt))} h · ${esc(tname(x.topic))}<br><small>${esc(tm[0]+'–'+tm[1])}</small></div>`}
   tl+='</div>';
-  const logs=S.sess.filter(s=>s.date===k);
+  const logs=S.sess.filter(s=>s.date===k).sort((a,b)=>(a.at||0)-(b.at||0));
   const nt=x.k>=M.todayS?nextTopics(3):[];
   const info=`<dl>
-    <dt>Day</dt><dd><span class="tag" style="--c:var(--t${x.t})">${esc(shiftText(x))}</span></dd>
-    <dt>Study</dt><dd><b>${esc(st.h)}</b>${st.sub?' · '+esc(st.sub):''}</dd>
+    ${(()=>{const a=`<dt>${c.st?'Shift':'Day'}</dt><dd><span class="tag" style="--c:var(--t${x.t})">${esc(shiftText(x))}</span></dd>`,b=`<dt>Study</dt><dd><b>${esc(st.h)}</b>${st.sub?' · '+esc(st.sub):''}</dd>`;return tm&&c.st&&tm[0]<c.st?b+a:a+b})()}
     <dt>Topic block</dt><dd>${esc(tname(x.topic))}${x.cy?' · cycle '+x.cy:''}</dd>
     ${c.l?`<dt>Life</dt><dd>${f1(c.l)} h of commitments</dd>`:''}
     ${nt.length?`<dt>Checklist</dt><dd>${nt.map(t=>esc(t.t)).join('<br>')}</dd>`:''}

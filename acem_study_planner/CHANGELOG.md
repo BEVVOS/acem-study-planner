@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- Day and week views list items earliest first: a study session before a shift now appears above the shift. Logged sessions are listed oldest first.
+
 ## 0.5.0
 - Calendar has Month, Week and Day views (the choice is remembered on each device).
 - Week view: seven day cards with the shift and its times, the study window or hours, life commitments and the topic block, plus the week total.
