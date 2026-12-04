@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+- Calendar has Month, Week and Day views (the choice is remembered on each device).
+- Week view: seven day cards with the shift and its times, the study window or hours, life commitments and the topic block, plus the week total.
+- Day view: a timeline (05:00 to 23:00) with the shift and the study session, the day details, the next checklist topics, what was logged, and Log a session / Edit day buttons.
+- Shift end times are kept from the roster. Shift names from the roster are no longer cleared when the personal calendar syncs.
+
 ## 0.4.0
 - QXR / St Andrews (study-friendly) shifts count 80% of their length as study, from either the roster or the personal calendar. Previously they counted as busy time in the personal calendar.
 - Weeks past the last rostered shift no longer assume a usual week. Each shows a weekly study target marked TBD; the day-by-day plan fills in once the roster is synced.

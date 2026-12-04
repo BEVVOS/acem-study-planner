@@ -94,6 +94,37 @@ details summary{cursor:pointer;font-weight:600}
 .banner{background:color-mix(in srgb,var(--acc) 15%,var(--bg));border:1px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:14px;margin-top:12px}
 h3{font:700 21px "Barlow Condensed",Barlow,sans-serif;margin:20px 0 6px}
 .calhd{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.calctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink);min-width:64px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.wc{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;min-height:230px;text-align:left;font:15px/1.3 Barlow,sans-serif;color:var(--ink);cursor:pointer}
+.wc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:10px 0 0 10px;background:var(--c)}
+.wc.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.wc.past{background:var(--panel)}
+.wc .wd{font-weight:600;font-size:14px;color:var(--mute)}
+.wc .wd b{display:block;font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
+.wc .blk2{border-radius:6px;padding:5px 7px;font-size:13px;line-height:1.25}
+.wc .shf{background:color-mix(in srgb,var(--c) 25%,transparent)}
+.wc .stu{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600}
+.wc .stu b{font:700 20px "Barlow Condensed",Barlow,sans-serif;display:block}
+.wc .lif{background:var(--panel);color:var(--mute)}
+.wc .tp2{font-size:13px;color:var(--mute);margin-top:auto}
+.wsum{display:flex;gap:24px;flex-wrap:wrap;margin-top:10px;font-size:15px;color:var(--mute)}
+.wsum b{color:var(--ink);font:700 22px "Barlow Condensed",Barlow,sans-serif}
+.dv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:8px}
+.dv .tl2{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px 0;background:var(--bg)}
+.dv .hr{display:grid;grid-template-columns:3.4em minmax(0,1fr);height:30px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.dv .hr:first-child{border-top:0}
+.dv .hr span{padding:2px 6px}
+.dv .ev{position:absolute;left:3.8em;right:10px;border-radius:7px;padding:4px 8px;font-size:14px;line-height:1.25;overflow:hidden}
+.dv .ev.shf{background:color-mix(in srgb,var(--c) 35%,var(--bg));border:1px solid var(--c)}
+.dv .ev.stu{background:color-mix(in srgb,var(--acc) 22%,var(--bg));border:1px solid var(--acc);font-weight:600}
+.dv dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.dv dt{color:var(--mute);font-weight:600}
+.dv dd{margin:0}
+@media(max-width:900px){.wgrid{grid-template-columns:minmax(0,1fr)}.wc{min-height:0;display:grid;grid-template-columns:5.2em minmax(0,1fr);column-gap:10px}.wc .wd{grid-row:span 5}.dv{grid-template-columns:minmax(0,1fr)}}
 .calnav{display:flex;gap:6px}
 .calnav button{min-width:44px}
 .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
@@ -155,9 +186,11 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
 
 <section class="band" style="padding-bottom:0"><div class="wrap">
   <div class="calhd"><h2 id="calTitle">Study calendar</h2>
-    <div class="calnav"><button class="sec" type="button" id="calPrev" aria-label="Previous month">‹</button><button class="sec" type="button" id="calToday">Today</button><button class="sec" type="button" id="calNext" aria-label="Next month">›</button></div></div>
+    <div class="calctl"><div class="seg" role="group" aria-label="Calendar view"><button type="button" data-cv="m">Month</button><button type="button" data-cv="w">Week</button><button type="button" data-cv="d">Day</button></div>
+    <div class="calnav"><button class="sec" type="button" id="calPrev" aria-label="Previous">‹</button><button class="sec" type="button" id="calToday">Today</button><button class="sec" type="button" id="calNext" aria-label="Next">›</button></div></div></div>
   <p class="lede" id="calLede" style="margin-top:6px">Each day shows your shift, the study target and the topic block. Tap a day to change its type or add life commitments.</p>
   <div class="mgrid" id="mgrid"></div>
+  <div id="calAlt" hidden></div>
   <div id="dayEd" class="panel" hidden style="margin-top:12px"></div>
   <div id="store" class="banner" hidden></div>
   <div id="syncBan" class="note" style="margin-top:8px"></div>
@@ -287,6 +320,7 @@ const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Ti
 const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
 const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-05',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:5,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
 let S={set:JSON.parse(JSON.stringify(DEF)),cal:{},sess:[]};
+let calV=(()=>{try{return localStorage.getItem('acemCalV')||'m'}catch(e){return'm'}})(),calA=null;
 let selDay=null,db=null,refs=null,local=false,topicSet=false,calM=null,desk=null,win=false,syncing=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -423,12 +457,78 @@ function render(){
   let cyc='';if(M.ph.length>1){const c1=M.ph[0],c2=M.ph[1];const sp=p=>dm(M.days[p.a].d)+' to '+dm(M.days[Math.max(p.a,p.b-1)].d);cyc=' Cycle 1 runs '+sp(c1)+', cycle 2 runs '+sp(c2)+'.'}
   $('chartLede').textContent=(feas?'Shift days get a fixed '+S.set.caps.D+' h before a day shift and '+S.set.caps.E+' h before an evening shift. Days off and leave days are set at '+Math.round(M.sf*100)+'% of their hours, so the remaining '+f1(M.need)+' h lands by the exam. A new shift, event or leave spreads across the days left.':'Even with every available hour, you would reach about '+f1(M.before+M.remCap)+' h. Raise hours per day type, add study leave, or move the goal.')+cyc;
   if(!topicSet&&M.days.length){const x=M.days[M.iT<0?M.days.length-1:M.iT];if(x&&x.topic){$('lTopic').value=x.topic==='focus'?'cardio':x.topic;topicSet=true}}
-  drawMonth(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);drawChecklist();drawNext(M);pushStudy(M);
+  drawCal(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);drawChecklist();drawNext(M);pushStudy(M);
 }
 
 const SHORT={U:'Not rostered',Y:'Early',T:'Teaching',F:'First night',D:'Day',E:'Evening',N:'Night',S:'Study shift',O:'Off',R:'Post-nights',L:'Study leave',A:'Leave'};
 /* Weekly study target for not-yet-rostered weeks (sum of the week's unrostered days). */
 function wkU(M){if(M._wkU)return M._wkU;const w={};for(const x of M.days)if(x.t==='U'){const k=wkKey(x.d);w[k]=(w[k]||0)+x.tgt}return M._wkU=w}
+/* ---- calendar views: month / week / day ---- */
+function calAnchor(M){if(!calA){const t=pd(M.todayS),s=pd(S.set.start);calA=t<s?s:t}return calA}
+function drawCal(M){
+  document.querySelectorAll('[data-cv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cv===calV)));
+  $('calPrev').setAttribute('aria-label','Previous '+{m:'month',w:'week',d:'day'}[calV]);$('calNext').setAttribute('aria-label','Next '+{m:'month',w:'week',d:'day'}[calV]);
+  $('mgrid').hidden=calV!=='m';$('calAlt').hidden=calV==='m';
+  if(calV==='m')return drawMonth(M);
+  if(calV==='w')return drawWeek(M);
+  drawDay(M);
+}
+const hm2=s=>s?s:'';
+function shiftText(x){const c=x.c;return TYPES[x.t]+(c.st?' · '+c.st+(c.et?'–'+c.et:''):'')+(c.n?' · '+c.n:'')}
+function studyText(M,x){
+  if(x.t==='U')return{h:'TBD',sub:'About '+f1(wkU(M)[wkKey(x.d)]||0)+' h this week'};
+  if(x.tgt<0.05&&!x.done)return{h:'No study',sub:''};
+  const tm=studyTime(x,x.tgt);
+  return{h:x.done?f1(x.done)+' / '+f1(x.tgt)+' h':f1(x.tgt)+' h',sub:tm?tm[0]+'–'+tm[1]:(x.t==='S'?'during the shift':'any time')};
+}
+function drawWeek(M){
+  const a=calAnchor(M),mon=addD(a,-dowM(a)),sun=addD(mon,6),byK={};for(const x of M.days)byK[x.k]=x;
+  $('calTitle').textContent='Week of '+dm(mon)+' '+mon.getFullYear();
+  let h='<div class="wgrid">',tg=0,dn=0,tbd=false;
+  for(let i=0;i<7;i++){const d=addD(mon,i),k=ymd(d),x=byK[k];
+    if(k===S.set.examDate){h+=`<div class="wc today" style="--c:var(--acc)"><div class="wd">${DOW[i]}<b>${d.getDate()}</b></div><div class="blk2 stu"><b>Exam</b>ACEM written</div></div>`;continue}
+    if(!x){h+=`<div class="wc past" style="--c:transparent;cursor:default"><div class="wd">${DOW[i]}<b>${d.getDate()}</b></div><div class="tp2">Outside the plan</div></div>`;continue}
+    const st=studyText(M,x);if(x.t==='U')tbd=true;else tg+=x.tgt;dn+=x.done;
+    h+=`<div class="wc ${x.k===M.todayS?'today':''} ${x.k<M.todayS?'past':''}" style="--c:var(--t${x.t})" data-dv="${x.k}" role="button" tabindex="0" aria-label="${esc(d.toDateString()+', open day')}">
+      <div class="wd">${DOW[i]}<b>${d.getDate()} ${d.getDate()===1||i===0?MON[d.getMonth()]:''}</b></div>
+      <div class="blk2 shf">${esc(shiftText(x))}</div>
+      <div class="blk2 stu"><b>${esc(st.h)}</b>${esc(st.sub)}</div>
+      ${x.c.l?`<div class="blk2 lif">Life: −${f1(x.c.l)} h</div>`:''}
+      <div class="tp2">${esc(tname(x.topic))}</div></div>`}
+  h+='</div>';
+  const wt=wkU(M)[wkKey(mon)]||0;
+  h+=`<div class="wsum"><span><b>${f1(tbd?wt+tg:tg)} h</b> planned${tbd?' (roster TBD)':''}</span><span><b>${f1(dn)} h</b> logged</span><span>Tap a day for the full day view.</span></div>`;
+  $('calAlt').innerHTML=h;
+}
+function drawDay(M){
+  const a=calAnchor(M),k=ymd(a),x=M.days.find(y=>y.k===k);
+  $('calTitle').textContent=a.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(!x){$('calAlt').innerHTML=`<p class="lede" style="margin-top:12px">${k===S.set.examDate?'Exam day. Good luck.':'This day is outside the plan.'}</p>`;return}
+  const st=studyText(M,x),tm=x.t==='U'?null:studyTime(x,x.tgt),c=x.c;
+  /* timeline 05:00 to 23:00 */
+  const H0=5,H1=23,ph=30,toY=t=>{const[h,m]=t.split(':').map(Number);return Math.max(0,Math.min(H1-H0,h+m/60-H0))*ph+8};
+  let tl='<div class="tl2">';for(let hh=H0;hh<H1;hh++)tl+=`<div class="hr"><span>${pad(hh)}:00</span><span></span></div>`;
+  if(c.st){const y0=toY(c.st),y1=c.et&&c.et>c.st?toY(c.et):(H1-H0)*ph+8;tl+=`<div class="ev shf" style="--c:var(--t${x.t});top:${y0}px;height:${Math.max(24,y1-y0)}px">${esc(TYPES[x.t]+(c.n?' · '+c.n:''))}<br><small>${esc(c.st+(c.et?'–'+c.et:''))}</small></div>`}
+  if(tm){const y0=toY(tm[0]),y1=toY(tm[1]);tl+=`<div class="ev stu" style="top:${y0}px;height:${Math.max(24,y1-y0)}px">Study ${esc(f1(x.tgt))} h · ${esc(tname(x.topic))}<br><small>${esc(tm[0]+'–'+tm[1])}</small></div>`}
+  tl+='</div>';
+  const logs=S.sess.filter(s=>s.date===k);
+  const nt=x.k>=M.todayS?nextTopics(3):[];
+  const info=`<dl>
+    <dt>Day</dt><dd><span class="tag" style="--c:var(--t${x.t})">${esc(shiftText(x))}</span></dd>
+    <dt>Study</dt><dd><b>${esc(st.h)}</b>${st.sub?' · '+esc(st.sub):''}</dd>
+    <dt>Topic block</dt><dd>${esc(tname(x.topic))}${x.cy?' · cycle '+x.cy:''}</dd>
+    ${c.l?`<dt>Life</dt><dd>${f1(c.l)} h of commitments</dd>`:''}
+    ${nt.length?`<dt>Checklist</dt><dd>${nt.map(t=>esc(t.t)).join('<br>')}</dd>`:''}
+    <dt>Logged</dt><dd>${logs.length?logs.map(s=>esc(f1(s.hrs)+' h · '+tname(s.topic)+(s.note?' · '+s.note:''))).join('<br>'):'Nothing yet'}</dd>
+  </dl>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="pri" type="button" data-dlog="${k}">Log a session</button><button class="sec" type="button" data-k="${k}">Edit day</button></div>`;
+  $('calAlt').innerHTML=`<div class="dv"><div>${tl}</div><div class="panel">${info}</div></div>`;
+}
+function calStep(n){
+  if(calV==='m'){const b=calM||new Date();calM=new Date(b.getFullYear(),b.getMonth()+n,1)}
+  else{calA=addD(calAnchor(model()),calV==='w'?7*n:n)}
+  render();
+}
 function drawMonth(M){
   const exK=S.set.examDate;
   if(!calM){const t=pd(M.todayS),s=pd(S.set.start);const b=t<s?s:t;calM=new Date(b.getFullYear(),b.getMonth(),1)}
@@ -690,7 +790,7 @@ function importText(txt,kind){
     if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('That isn\'t a calendar file. Check the link or file is an .ics export.');
     const evs=parseICS(txt),st=pd(S.set.start),lim=pd(S.set.examDate);
     const mix=kind==='w'&&!!S.set.mix;const cnt={};let n=0,skip=0,blk=0,lifeN=0;
-    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st;delete c.sW}if(kind==='l'||mix){delete c.a;delete c.li;delete c.sL;delete c.sQ;if(!c.lo)delete c.l}delete c.n;S.cal[k]=c}
+    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st;delete c.et;delete c.sW}if(kind==='l'||mix){delete c.a;delete c.li;delete c.sL;delete c.sQ;if(!c.lo)delete c.l}if(kind==='w'?!(c.a||c.sL||c.sQ):!c.w)delete c.n;S.cal[k]=c}
     const life=(e,d,len)=>{
       if(studyShift(e.sum)){if(e.s.all){const days=Math.max(1,Math.round(len/864e5));for(let j=0;j<days;j++){const k=ymd(addD(d,j));S.cal[k]={...(S.cal[k]||{}),sQ:1,n:e.sum||''}}}
         else{const k=ymd(d);const c={...(S.cal[k]||{})};c.sL=(c.sL||0)+Math.min(16,len/36e5);c.n=e.sum||'';S.cal[k]=c}cnt.S=(cnt.S||0)+1;lifeN++;return}
@@ -703,7 +803,7 @@ function importText(txt,kind){
       if(d<st||d>=lim)continue;
       if(kind==='w'){const t=classify(e.sum,d,len,e.s.all,mix);
         if(t){const days=e.s.all?Math.max(1,Math.round(len/864e5)):1;
-          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0)c.st=pad(d.getHours())+':'+pad(d.getMinutes());if(t==='S'&&!e.s.all&&j===0)c.sW=(c.sW||0)+Math.min(16,len/36e5);if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
+          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0){c.st=pad(d.getHours())+':'+pad(d.getMinutes());const en=new Date(d.getTime()+len);c.et=pad(en.getHours())+':'+pad(en.getMinutes())}if(t==='S'&&!e.s.all&&j===0)c.sW=(c.sW||0)+Math.min(16,len/36e5);if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
         if(!mix){skip++;continue}}
       life(e,d,len);
     }
@@ -778,13 +878,18 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='urlW'||t.id==='urlL'){const v=t.value.trim();try{if(v)calURL(v);S.set[t.id]=v;saveSet();delete $('syncMsg').dataset.hold;$('syncMsg').textContent=v?(desk?'Link saved. Press Sync now.':'Link saved. Auto-sync runs in the tracker\'s desktop app.'):'Link removed.'}catch(err){$('syncMsg').innerHTML='<span class="warn">'+esc(err.message)+'</span>';$('syncMsg').dataset.hold='1'}}
   else if((t.id==='icsW'||t.id==='icsL')&&t.files[0]){importICS(t.files[0],t.id==='icsW'?'w':'l');t.value=''}
 });
-$('calPrev').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};
-$('calNext').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()};
-$('calToday').onclick=()=>{calM=null;render()};
+$('calPrev').onclick=()=>calStep(-1);
+$('calNext').onclick=()=>calStep(1);
+$('calToday').onclick=()=>{calM=null;calA=null;render()};
+document.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{calV=b.dataset.cv;try{localStorage.setItem('acemCalV',calV)}catch(e){}
+  if(calV==='m'&&calA)calM=new Date(calA.getFullYear(),calA.getMonth(),1);render()});
+$('calAlt').addEventListener('click',e=>{const c=e.target.closest('[data-dv]');if(c){calA=pd(c.dataset.dv);calV='d';try{localStorage.setItem('acemCalV','d')}catch(er){}render();return}
+  const l=e.target.closest('[data-dlog]');if(l){$('lDate').value=l.dataset.dlog;$('logf').scrollIntoView({behavior:'smooth',block:'start'});$('lHrs').focus()}});
+$('calAlt').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.dv){e.preventDefault();e.target.click()}});
 $('syncNow').onclick=()=>syncAll(true);
 $('expBtn').onclick=()=>exportPlan();
 $('clrCal').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to clear roster and life imports';setTimeout(()=>{b.dataset.arm='';b.textContent='Clear imported calendars'},3000);return}
-  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.sW;delete c.sL;delete c.sQ;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
+  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.et;delete c.sW;delete c.sL;delete c.sQ;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
   saveCal();b.dataset.arm='';b.textContent='Clear imported calendars';$('icsMsg').textContent='Imported calendars cleared. Your own day edits are kept.';render()});
 const ro=new ResizeObserver(()=>drawChart(model()));ro.observe($('fig'));
 function drawLeave(){
