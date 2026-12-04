@@ -168,6 +168,34 @@ details.lv{border-top:1px solid var(--line);padding:8px 0}
 details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
 .tlctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .tlctl input[type=search]{max-width:320px}
+.prbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:var(--band);color:var(--bandink);position:sticky;top:0}
+#printPlan{background:#fff;color:#111;font:11pt/1.35 Barlow,system-ui,sans-serif;padding:0 16px 24px}
+#printPlan .pp{max-width:1000px;margin:0 auto}
+#printPlan h1{font:700 22pt/1.1 "Barlow Condensed",Barlow,sans-serif;margin:16px 0 2px;color:#111}
+#printPlan h2{font:700 15pt "Barlow Condensed",Barlow,sans-serif;margin:16px 0 4px;color:#111;break-after:avoid}
+#printPlan h3{font:700 11.5pt Barlow,sans-serif;margin:8px 0 2px;color:#333;break-after:avoid}
+#printPlan .meta{color:#444;font-size:10pt}
+#printPlan table{border-collapse:collapse;width:100%;font-size:10pt}
+#printPlan th,#printPlan td{border-bottom:1px solid #ccc;padding:3px 6px;text-align:left;color:#111}
+#printPlan .cols{columns:2;column-gap:28px}
+#printPlan ol{margin:0;padding:0;list-style:none}
+#printPlan li{display:grid;grid-template-columns:2.6em 1em minmax(0,1fr) auto;gap:4px;align-items:baseline;padding:2px 0;border-bottom:1px solid #e3e3e3;break-inside:avoid;font-size:10pt}
+#printPlan li .n{color:#666;text-align:right}
+#printPlan .bx{display:inline-block;width:.85em;height:.85em;border:1px solid #333;vertical-align:-1px;text-align:center;line-height:.8em;font-size:9pt}
+#printPlan .nfc{white-space:nowrap;color:#555;font-size:8.5pt}
+#printPlan .nfc .bx{margin:0 1px 0 4px}
+#printPlan li.done{color:#777}
+#printPlan .key{font-size:9pt;color:#444;margin:6px 0}
+body.printing>*:not(#printPlan):not(script){display:none!important}
+body.printing{background:#fff}
+@media print{
+  @page{margin:12mm}
+  body>*:not(#printPlan){display:none!important}
+  #printPlan{display:block!important;padding:0}
+  #printPlan .prbar{display:none!important}
+  body{background:#fff!important}
+}
+@media(max-width:600px){#printPlan .cols{columns:1}}
 @media(max-width:600px){.next{grid-template-columns:minmax(0,1fr)}.lvbar b{font-size:20px}}
 @media(max-width:600px){button.md{min-height:62px;padding:4px 3px 4px 8px}.md .tp,.md .sh{display:none}.md .hrs{font-size:16px}.md .hrs small{display:none}.md .dn{font-size:12px}.mgrid{gap:3px}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.hd{grid-template-columns:minmax(0,1fr)}.stats{gap:20px}}
@@ -251,6 +279,7 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
   <p class="lede">Every topic in the ACEM Medical Expertise study guide, in study order: ABG and ECG before your December leave, then Expert level, then High, then General. Tick notes, flash cards and CRACKCast as you go. A topic is ticked off when all three are done, or tick the main box yourself.</p>
   <div class="next" id="tcNext"><div><div class="k">Next study session</div><div class="t">Loading topics…</div></div></div>
   <div class="lvbar" id="tcBar"></div>
+  <div class="tlctl"><button class="sec" type="button" id="prBtn">Print study plan</button><label class="chk" style="margin:0"><input type="checkbox" id="prSkip"> <span>Leave out finished topics</span></label></div>
   <div class="tlctl"><input type="search" id="tcQ" placeholder="Search topics" aria-label="Search topics"><label class="chk" style="margin:0"><input type="checkbox" id="tcHide"> <span>Hide ticked topics</span></label></div>
   <div id="tcList"></div>
 </div></section>
@@ -310,6 +339,7 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
   </div>
 </div></section>
 
+<div id="printPlan" hidden></div>
 <script src="claude-shim.js"></script>
 <script>
 {
@@ -964,6 +994,48 @@ $('tcNext').addEventListener('click',e=>{const b=e.target.closest('button[data-t
 $('tcQ').addEventListener('input',()=>drawChecklist());
 $('tcHide').addEventListener('change',()=>drawChecklist());
 fetch('topics.json').then(r=>r.json()).then(d=>{const fi=id=>{const i=FOCUS.ids.indexOf(id);return i<0?1e4:i};TL=d.sort((a,b)=>fi(a.id)-fi(b.id)||a.id.localeCompare(b.id));render()}).catch(()=>{$('tcNext').innerHTML='<div class="t">Could not load the topic list.</div>'});
+/* ---- printable study plan ---- */
+function buildPrint(){
+  const M=model(),st=S.set,dn=tdone(),pg=tprog(),skip=$('prSkip').checked;
+  const D=s=>pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+  const bx=on=>`<span class="bx">${on?'✓':''}</span>`;
+  let h=`<div class="prbar"><b>Print preview</b><span style="display:flex;gap:8px"><button class="pri" type="button" id="prGo">Print</button><button class="sec" type="button" id="prX" style="color:inherit;border-color:#fff8">Close</button></span></div><div class="pp">`;
+  h+=`<h1>ACEM written exam study plan</h1><div class="meta">${esc(D(st.start))} to exam on ${esc(D(st.examDate))} · goal ${esc(st.goal)} h · ${esc(f1(M.total))} h done so far · printed ${esc(D(M.todayS))}</div>`;
+  /* schedule of blocks, in calendar order */
+  const seen=[];for(const x of M.days)if(x.topic&&x.cy&&!seen.find(b=>b.k===x.topic+x.cy))seen.push({k:x.topic+x.cy,t:x.topic,cy:x.cy});
+  const ph=M.ph||[];
+  h+=`<h2>Schedule</h2><table><tr><th>When</th><th>Block</th><th>Cycle</th></tr>`;
+  for(const b of seen){const bl=M.blocks[b.k];if(!bl)continue;h+=`<tr><td>${esc(dm(M.days[bl.a].d)+' – '+dm(M.days[bl.b].d)+' '+M.days[bl.b].d.getFullYear())}</td><td>${esc(tname(b.t))}</td><td>${b.cy}</td></tr>`}
+  for(const p of ph)if(!p.cy&&p.b>p.a&&M.days[p.a])h+=`<tr><td>${esc(dm(M.days[p.a].d)+' – '+dm(M.days[p.b-1].d)+' '+M.days[p.b-1].d.getFullYear())}</td><td>${esc(p.n==='Taper'?'Taper: light mixed practice and rest':'Mixed practice papers and exam technique')}</td><td></td></tr>`;
+  h+=`</table>`;
+  if((st.leave||[]).length)h+=`<div class="key">Leave: ${st.leave.map(b=>esc((b.n||'Leave')+' '+dm(pd(b.a))+' – '+dm(pd(b.b)))).join(' · ')}. Any week with leave in it has no study.</div>`;
+  /* topics in study order */
+  h+=`<h2>Topics in study order</h2><div class="key">Boxes: done, then N notes written, F flash cards made, C CRACKCast listened to. Order: ABG and ECG before the December leave, then Expert, High and General level topics from the ACEM Medical Expertise study guide.</div>`;
+  const groups=[['F','Before the December leave: '+FOCUS.label,x=>FSET.has(x.id)],['Ex','Expert level',x=>x.l==='Ex'&&!FSET.has(x.id)],['H','High level',x=>x.l==='H'&&!FSET.has(x.id)],['G','General level',x=>x.l==='G'&&!FSET.has(x.id)]];
+  let n=0;
+  for(const[g,title,f]of groups){const all=TL.filter(f),rows=all.filter(x=>!(skip&&dn[x.id]));
+    const left=all.filter(x=>!dn[x.id]).length;
+    h+=`<h2>${esc(title)} · ${left} of ${all.length} to go</h2>`;if(!rows.length){h+='<p class="meta">All done.</p>';continue}
+    h+='<div class="cols">';let lastD='';
+    for(const x of rows){n++;
+      if(g!=='F'&&x.d!==lastD){h+=(lastD?'</ol>':'')+`<h3>${esc(x.d)}</h3><ol>`;lastD=x.d}else if(g==='F'&&!lastD){h+='<ol>';lastD='F'}
+      const p=pg[x.id]||'';
+      h+=`<li class="${dn[x.id]?'done':''}"><span class="n">${n}.</span>${bx(dn[x.id])}<span>${esc(x.t)}</span><span class="nfc">N${bx(p.includes('n'))}F${bx(p.includes('f'))}C${bx(p.includes('c'))}</span></li>`}
+    h+='</ol></div>';
+  }
+  h+='</div>';
+  return h;
+}
+function openPrint(){
+  if(!TL.length){$('prBtn').textContent='Topics still loading…';setTimeout(()=>$('prBtn').textContent='Print study plan',1500);return}
+  const pp=$('printPlan');pp.innerHTML=buildPrint();pp.hidden=false;document.body.classList.add('printing');window.scrollTo(0,0);
+  $('prGo').onclick=()=>window.print();$('prX').onclick=closePrint;
+  setTimeout(()=>{try{window.print()}catch(e){}},300);
+}
+function closePrint(){document.body.classList.remove('printing');$('printPlan').hidden=true;$('prBtn').scrollIntoView({block:'center'})}
+$('prBtn').onclick=openPrint;
+/* Printing from the browser menu also gets the plan. */
+window.addEventListener('beforeprint',()=>{if(!document.body.classList.contains('printing')&&TL.length)$('printPlan').innerHTML=buildPrint()});
 syncForm();render();boot();deskInit();setTimeout(studyStatus,1500);
 }
 </script>
