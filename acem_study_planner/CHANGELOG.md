@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+- Before the December leave, study focuses on ABG interpretation and ECG: calendar days from the start until the first December leave day, and 31 checklist topics shown first.
+- Each study-guide topic has Notes written, Flash cards made and CRACKCast listened to ticks; all three ticks the topic off.
+
 ## 0.3.0
 - Topic checklist: all 1,074 topics from the ACEM Medical Expertise study guide (2017 v03), Expert level first, then High, then General. Tick off topics as you cover them; ticks sync across devices.
 - Next study session block: shows when the next session is and the next topic(s) to cover, with a Mark done button.
