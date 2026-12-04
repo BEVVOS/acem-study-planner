@@ -114,6 +114,26 @@ button.md:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
 .md .tp{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .md.exam{background:var(--band);color:var(--bandink)}
 .sync{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.next{background:var(--band);color:var(--bandink);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.next .k{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#b9c6d4;font-weight:600}
+.next .t{font:700 clamp(22px,2.6vw,30px)/1.15 "Barlow Condensed",Barlow,sans-serif;margin:4px 0}
+.next .m{font-size:14px;color:#b9c6d4}
+.next ol{margin:8px 0 0;padding-left:18px;font-size:14px;color:#d5dee8}
+.lvbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.lvbar div{font-size:14px;color:var(--mute)}
+.lvbar b{display:block;font:700 24px "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.tl li input{margin-top:5px;width:18px;height:18px;flex:none}
+.tl li.dn span{color:var(--mute);text-decoration:line-through}
+.tl li.nx{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.tl small{display:block;color:var(--mute);font-size:13px;text-decoration:none}
+.tlh{font:700 17px "Barlow Condensed",Barlow,sans-serif;margin:14px 0 2px;color:var(--mute)}
+details.lv{border-top:1px solid var(--line);padding:8px 0}
+details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
+.tlctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tlctl input[type=search]{max-width:320px}
+@media(max-width:600px){.next{grid-template-columns:minmax(0,1fr)}.lvbar b{font-size:20px}}
 @media(max-width:600px){button.md{min-height:62px;padding:4px 3px 4px 8px}.md .tp,.md .sh{display:none}.md .hrs{font-size:16px}.md .hrs small{display:none}.md .dn{font-size:12px}.mgrid{gap:3px}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.hd{grid-template-columns:minmax(0,1fr)}.stats{gap:20px}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.hide-s{display:none}.wkgrid select{font-size:13px}}
@@ -187,6 +207,15 @@ button.md:hover{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
   <p class="lede" id="topLede">The curriculum runs twice. Each cycle works through the topics in order, with time for each topic set by its weight, and finishes with mixed practice. Rate your confidence (1–5) so weak, under-studied areas come up for review first. Weights are a starting point based on the ACEM curriculum. Change them to suit you.</p>
   <div class="scroll"><table id="topics"></table></div>
   <p class="note" id="modeMix"></p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="tcSec"><div class="wrap">
+  <h2>Topic checklist</h2>
+  <p class="lede">Every topic in the ACEM Medical Expertise study guide, in study order: Expert level first, then High, then General. Tick each one off when you have covered it.</p>
+  <div class="next" id="tcNext"><div><div class="k">Next study session</div><div class="t">Loading topics…</div></div></div>
+  <div class="lvbar" id="tcBar"></div>
+  <div class="tlctl"><input type="search" id="tcQ" placeholder="Search topics" aria-label="Search topics"><label class="chk" style="margin:0"><input type="checkbox" id="tcHide"> <span>Hide ticked topics</span></label></div>
+  <div id="tcList"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap grid2">
@@ -367,7 +396,7 @@ function render(){
   let cyc='';if(M.ph.length>1){const c1=M.ph[0],c2=M.ph[1];const sp=p=>dm(M.days[p.a].d)+' to '+dm(M.days[Math.max(p.a,p.b-1)].d);cyc=' Cycle 1 runs '+sp(c1)+', cycle 2 runs '+sp(c2)+'.'}
   $('chartLede').textContent=(feas?'Shift days get a fixed '+S.set.caps.D+' h before a day shift and '+S.set.caps.E+' h before an evening shift. Days off and leave days are set at '+Math.round(M.sf*100)+'% of their hours, so the remaining '+f1(M.need)+' h lands by the exam. A new shift, event or leave spreads across the days left.':'Even with every available hour, you would reach about '+f1(M.before+M.remCap)+' h. Raise hours per day type, add study leave, or move the goal.')+cyc;
   if(!topicSet&&M.days.length){const x=M.days[M.iT<0?M.days.length-1:M.iT];if(x&&x.topic){$('lTopic').value=x.topic;topicSet=true}}
-  drawMonth(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);pushStudy(M);
+  drawMonth(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);drawChecklist();drawNext(M);pushStudy(M);
 }
 
 const SHORT={Y:'Early',T:'Teaching',F:'First night',D:'Day',E:'Evening',N:'Night',S:'Study shift',O:'Off',R:'Post-nights',L:'Study leave',A:'Leave'};
@@ -472,7 +501,9 @@ function studyEvents(M){
 }
 function pushStudy(M){
   if(local||!db||!window.__acemLoaded||!window.__acemLoaded())return;
-  const ev=studyEvents(M),sig=JSON.stringify(ev);if(sig===pushLast)return;
+  const ev=studyEvents(M),nt=nextTopics(3);
+  if(nt.length&&ev.length&&ev[0].uid.startsWith('plan-'))ev[0].description='Next topics: '+nt.map(x=>x.t).join('; ')+'. '+ev[0].description;
+  const sig=JSON.stringify(ev);if(sig===pushLast)return;
   clearTimeout(pushT);pushT=setTimeout(()=>{pushLast=sig;
     fetch('api/doc?key=study-events',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:{events:ev,at:Date.now()}})}).then(()=>setTimeout(studyStatus,4000)).catch(()=>{pushLast=''})},3000);
 }
@@ -736,6 +767,49 @@ $('lvAdd').onclick=()=>{const a=$('lvA').value,b=$('lvB').value||a;
 $('lvList').addEventListener('click',e=>{const t=e.target.closest('button[data-lv]');if(!t)return;
   if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirm';setTimeout(()=>{t.classList.remove('arm');t.textContent='Remove'},3000);return}
   S.set.leave=(S.set.leave||[]).filter((_,i)=>i!==+t.dataset.lv);saveSet();$('lvMsg').textContent='';drawLeave();render()});
+/* ---- topic checklist ---- */
+let TL=[],tcSig='';
+const LVN={Ex:'Expert',H:'High',G:'General'};
+const tdone=()=>S.set.tdone||{};
+const nextTopics=n=>TL.filter(x=>!tdone()[x.id]).slice(0,n);
+function nextSession(M){
+  for(let i=Math.max(0,M.iT);i>=0&&i<M.days.length;i++){const x=M.days[i];const left=x.k===M.todayS?Math.max(0,x.tgt-x.done):x.tgt;if(left>=0.25)return{x,left,tm:studyTime(x,left)}}
+  return null;
+}
+function drawNext(M){
+  const el=$('tcNext');if(!el)return;if(!TL.length)return;
+  const nx=nextTopics(4),ns=nextSession(M);
+  const when=ns?(ns.x.k===M.todayS?'Today':ns.x.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))+(ns.tm?', '+ns.tm[0]+' to '+ns.tm[1]:'')+' · '+f1(ns.left)+' h · '+TYPES[ns.x.t]:'No study sessions left before the exam';
+  if(!nx.length){el.innerHTML=`<div><div class="k">Next study session</div><div class="t">Every topic is ticked off</div><div class="m">${esc(when)}. Use the time for mixed practice papers.</div></div>`;return}
+  const a=nx[0];
+  el.innerHTML=`<div><div class="k">Next study session · ${esc(when)}</div><div class="t">${esc(a.t)}</div><div class="m">${esc(LVN[a.l])} level · ${esc(a.d)} · ${esc(a.s)}</div>${nx.length>1?'<ol start="2">'+nx.slice(1).map(x=>`<li>${esc(x.t)}</li>`).join('')+'</ol>':''}</div><button class="pri" type="button" data-tnext="${esc(a.id)}">Mark done</button>`;
+}
+function drawChecklist(force){
+  if(!TL.length)return;
+  const dn=tdone(),q=($('tcQ').value||'').trim().toLowerCase(),hide=$('tcHide').checked;
+  const sig=JSON.stringify([dn,q,hide]);if(!force&&sig===tcSig)return;tcSig=sig;
+  const nid=(nextTopics(1)[0]||{}).id;
+  $('tcBar').innerHTML=['Ex','H','G'].map(l=>{const all=TL.filter(x=>x.l===l),d=all.filter(x=>dn[x.id]).length;return`<div><b>${d} / ${all.length}</b>${LVN[l]} topics done<div class="bar" style="margin-top:4px"><i style="width:${all.length?d/all.length*100:0}%"></i></div></div>`}).join('');
+  const open=$('tcList').querySelectorAll('details[open]');const wasOpen=new Set([...open].map(d=>d.dataset.l));
+  let h='';
+  for(const l of ['Ex','H','G']){
+    const all=TL.filter(x=>x.l===l);let rows=all.filter(x=>(!hide||!dn[x.id])&&(!q||(x.t+' '+x.d+' '+x.s).toLowerCase().includes(q)));
+    const left=all.filter(x=>!dn[x.id]).length;
+    const isOpen=q?rows.length>0:(tcSig&&wasOpen.size?wasOpen.has(l):left>0&&all.some(x=>x.id===nid));
+    let body='',lastD='';
+    for(const x of rows){if(x.d!==lastD){body+=(lastD?'</ul>':'')+`<div class="tlh">${esc(x.d)}</div><ul class="tl">`;lastD=x.d}
+      body+=`<li class="${dn[x.id]?'dn':''}${x.id===nid?' nx':''}"><input type="checkbox" data-td="${esc(x.id)}" ${dn[x.id]?'checked':''} aria-label="${esc(x.t)}"><span>${esc(x.t)}<small>${esc(x.s)}${dn[x.id]?' · done '+esc(dm(pd(dn[x.id]))):''}</small></span></li>`}
+    if(lastD)body+='</ul>';
+    h+=`<details class="lv" data-l="${l}" ${isOpen?'open':''}><summary>${LVN[l]} level · ${left} to go</summary>${body||'<p class="note">Nothing to show.</p>'}</details>`;
+  }
+  $('tcList').innerHTML=h;
+}
+function tickTopic(id,on){const d={...tdone()};if(on)d[id]=ymd(new Date());else delete d[id];S.set.tdone=d;saveSet();drawChecklist(true);drawNext(model())}
+$('tcList').addEventListener('change',e=>{const t=e.target;if(t.dataset.td)tickTopic(t.dataset.td,t.checked)});
+$('tcNext').addEventListener('click',e=>{const b=e.target.closest('button[data-tnext]');if(b)tickTopic(b.dataset.tnext,true)});
+$('tcQ').addEventListener('input',()=>drawChecklist());
+$('tcHide').addEventListener('change',()=>drawChecklist());
+fetch('topics.json').then(r=>r.json()).then(d=>{TL=d.sort((a,b)=>a.id.localeCompare(b.id));render()}).catch(()=>{$('tcNext').innerHTML='<div class="t">Could not load the topic list.</div>'});
 syncForm();render();boot();deskInit();setTimeout(studyStatus,1500);
 }
 </script>

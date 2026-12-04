@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- Topic checklist: all 1,074 topics from the ACEM Medical Expertise study guide (2017 v03), Expert level first, then High, then General. Tick off topics as you cover them; ticks sync across devices.
+- Next study session block: shows when the next session is and the next topic(s) to cover, with a Mark done button.
+- The next study day in the iCloud calendar lists the next topics.
+
 ## 0.2.2
 - Plan start set to 5 December 2026 (plans still on the old 1 December default move).
 - Any week (Mon to Sun) with leave in it has no study planned; the hours move to other weeks.
