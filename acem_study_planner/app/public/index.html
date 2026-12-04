@@ -14,7 +14,7 @@
    TYPE Barlow Condensed (signage) + Barlow
    LAYOUT header band with big numbers; chart + roster full width; then log/today beside week plan; topics; setup */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d131c);--ink:light-dark(#0f1720,#e8edf3);--mute:light-dark(#5b6675,#9aa6b5);--line:light-dark(#e2e6eb,#243041);--panel:light-dark(#f5f7f9,#141c27);--band:light-dark(#102a43,#0a1a2c);--bandink:#f2f5f8;--acc:#f26b1d;--accs:light-dark(#c4500f,#ff8a45);--ok:light-dark(#1f8a55,#4cc489);--bad:light-dark(#c62828,#ff6b6b);
---tD:#f5c84c;--tE:#f2924f;--tN:#4657c9;--tS:#b06fd8;--tO:#3fae72;--tR:#9fb0f2;--tL:#18a5a5;--tA:#b4b8c4;--tT:#e05a8a;--tF:#7a86e0;--tY:#d9b45a}
+--tD:#f5c84c;--tE:#f2924f;--tN:#4657c9;--tS:#b06fd8;--tO:#3fae72;--tR:#9fb0f2;--tL:#18a5a5;--tA:#b4b8c4;--tT:#e05a8a;--tU:#c9ced8;--tF:#7a86e0;--tY:#d9b45a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -246,7 +246,7 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
     <label class="chk"><input type="checkbox" id="mixCal"> <span>My roster file also has personal events. Only events named like a shift count as shifts. Everything else is treated as a life event.</span></label>
     <div class="msg" id="icsMsg"></div>
     <div style="margin-top:14px"><label for="skw">Study-friendly shifts (names, comma separated)</label><input id="skw" placeholder="St Andrews, QXR"></div>
-    <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as a study-friendly shift with their own expected study hours. Re-import your roster after changing this.</p>
+    <p class="note" style="margin:4px 0 0">Shifts with these words in their name count as study time: 80% of the shift's length (or the study-friendly shift hours for all-day entries). This works from either calendar. Sync again after changing this.</p>
     <p class="note" style="margin:10px 0 0">Shift start times set the day type: before 07:30 is an early shift (no study), 07:30 to 11:00 a day shift, 11:00 onwards an evening shift, and evening starts from 19:00 a night. Shifts named "T" or "teaching" are teaching shifts. Study sessions end 30 minutes before the shift starts. How other names are read: night, late, PM, AM, RDO, off, study leave. Annual leave, leave, break, holiday, trip or away block the whole day. Timed roster events without a recognised name are sorted by start time. Timed personal events take their hours off that day, and other all-day personal events take 3 h.</p>
     <h3>Leave and breaks</h3>
     <p class="note" style="margin:0 0 8px">Block out leave, holidays or a break. Any week (Monday to Sunday) with leave in it has no study planned, and those hours move to the other weeks.</p>
@@ -255,7 +255,7 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
     <button class="sec" type="button" id="lvAdd">Block out these days</button>
     <div class="msg" id="lvMsg"></div>
     <ul class="wk" id="lvList"></ul>
-    <label style="margin-top:14px">Usual week (used after your imported roster ends)</label>
+    <label style="margin-top:14px">Usual week (only used for weekly targets before any roster is loaded)</label>
     <div class="wkgrid" id="wkdef"></div>
     <div class="row" style="margin-top:14px">
       <div><label for="stDate">Plan start</label><input type="date" id="stDate"></div>
@@ -279,8 +279,10 @@ details.lv>summary{font:700 21px "Barlow Condensed",Barlow,sans-serif}
 <script src="claude-shim.js"></script>
 <script>
 {
-const TYPES={Y:'Early shift (07:00)',D:'Day shift',T:'Teaching shift',E:'Evening shift',F:'First night shift',N:'Night shift',S:'Study-friendly shift',O:'Day off',R:'Off after nights',L:'Study leave',A:'Away / leave'};
+const TYPES={Y:'Early shift (07:00)',D:'Day shift',T:'Teaching shift',E:'Evening shift',F:'First night shift',N:'Night shift',S:'Study-friendly shift',O:'Day off',R:'Off after nights',L:'Study leave',A:'Away / leave',U:'Not yet rostered'};
 const ORDER=['Y','D','T','E','F','N','S','O','R','L','A'];
+const WORK=new Set(['Y','D','T','E','F','N']);
+const wkKey=d=>ymd(addD(d,-dowM(d)));
 const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Timed practice paper',1],['cards','Flashcards / recall',1],['group','Study group / teaching',1],['read','Reading / notes',0],['lect','Lectures / podcasts',0]];
 const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
 const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-05',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:5,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
@@ -318,7 +320,8 @@ const inLeave=k=>(S.set.leave||[]).find(b=>k>=b.a&&k<=b.b);
 function model(){
   const st=S.set,start=pd(st.start),ex=pd(st.examDate),todayS=ymd(new Date());
   const days=[];let prev=null,rEnd='';
-  for(const k in S.cal)if(S.cal[k].w&&k>rEnd)rEnd=k;
+  /* The roster runs to the last day with a rostered work shift. */
+  for(const k in S.cal){const c=S.cal[k];if(c.w&&(WORK.has(c.w)||c.st)&&k>rEnd)rEnd=k}
   /* A week (Mon to Sun) with any leave in it is a study-free week. */
   const wkOf=d=>ymd(addD(d,-dowM(d))),lvWk={};
   for(let d=addD(start,-6);d<ex;d=addD(d,1)){const k=ymd(d),c=S.cal[k]||{};const lv=inLeave(k);
@@ -327,14 +330,25 @@ function model(){
     const k=ymd(d);let c=S.cal[k]||{};
     const lv=inLeave(k);
     const lw=lvWk[wkOf(d)];
-    let t=c.o||(lv||lw?'A':0)||c.a||c.w||(k<=rEnd?'O':st.week[dowM(d)]);
+    /* Days past the roster are 'not yet rostered': only a weekly target is planned until the roster arrives. */
+    let t=c.o||(lv||lw?'A':0)||c.a||c.w||(k<=rEnd?'O':'U');
     if((lv||lw)&&!c.o&&!c.n)c={...c,n:(lv&&lv.n)||lw||'Leave'};
     if(t==='O'&&(prev==='N'||prev==='F'))t='R';
     if(t==='N'&&prev!=='N'&&prev!=='F'&&!c.o)t='F';
-    let cap=Math.max(0,(+st.caps[t]||0)-(+c.l||0));
-    if((ex-d)/864e5<=7)cap*=0.6;
-    days.push({k,d,t,cap,c,fx:FIXED.has(t),over:!!(c.o||c.lo)});prev=t;
+    /* Study-friendly shifts (QXR, St Andrews): 80% of the shift's length is study time. */
+    const sh=(+c.sW||0)+(+c.sL||0),shOn=sh>0||c.sQ;
+    if(shOn&&!c.o&&t!=='A'&&t!=='L'&&!WORK.has(t))t='S';
+    const shCap=sh>0?0.8*sh:(+st.caps.S||0);
+    let base=t==='S'?shCap:(+st.caps[t]||0);if(shOn&&WORK.has(t))base+=shCap;
+    let cap=Math.max(0,base-(+c.l||0));
+    const tp=(ex-d)/864e5<=7;
+    if(tp)cap*=0.6;
+    days.push({k,d,t,cap,c,tp,fx:FIXED.has(t)||(t==='S'&&shOn),over:!!(c.o||c.lo)});prev=t;
   }
+  /* Unrostered days hold the average study capacity of your rostered days (or of your usual week before any roster is loaded). */
+  {const rd=days.filter(x=>x.t!=='U'&&x.t!=='A');
+   const avg=rd.length?rd.reduce((a,x)=>a+x.cap/(x.tp?0.6:1),0)/rd.length:st.week.reduce((a,t)=>a+(+st.caps[t]||0),0)/7;
+   for(const x of days)if(x.t==='U')x.cap=Math.max(0,avg-(+x.c.l||0))*(x.tp?0.6:1)}
   const done={},all={};let total=0,patchy=0;
   for(const s of S.sess){all[s.date]=(all[s.date]||0)+s.hrs;if(s.q>=2){done[s.date]=(done[s.date]||0)+s.hrs;total+=s.hrs}else patchy+=s.hrs}
   /* Shift days (day, evening, night) get their hours as a fixed target; the other day types scale to land the goal. */
@@ -412,7 +426,9 @@ function render(){
   drawMonth(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);drawChecklist();drawNext(M);pushStudy(M);
 }
 
-const SHORT={Y:'Early',T:'Teaching',F:'First night',D:'Day',E:'Evening',N:'Night',S:'Study shift',O:'Off',R:'Post-nights',L:'Study leave',A:'Leave'};
+const SHORT={U:'Not rostered',Y:'Early',T:'Teaching',F:'First night',D:'Day',E:'Evening',N:'Night',S:'Study shift',O:'Off',R:'Post-nights',L:'Study leave',A:'Leave'};
+/* Weekly study target for not-yet-rostered weeks (sum of the week's unrostered days). */
+function wkU(M){if(M._wkU)return M._wkU;const w={};for(const x of M.days)if(x.t==='U'){const k=wkKey(x.d);w[k]=(w[k]||0)+x.tgt}return M._wkU=w}
 function drawMonth(M){
   const exK=S.set.examDate;
   if(!calM){const t=pd(M.todayS),s=pd(S.set.start);const b=t<s?s:t;calM=new Date(b.getFullYear(),b.getMonth(),1)}
@@ -427,8 +443,8 @@ function drawMonth(M){
     if(!x){h+=`<button type="button" class="md out" style="--c:transparent;${inM?'':'visibility:hidden'}" disabled><span class="dn">${dn}</span></button>`;continue}
     const met=x.tgt>0&&x.done>=x.tgt-0.05;
     const cls=['md',x.k<M.todayS?'past':'',x.k===M.todayS?'today':'',x.k===selDay?'sel':''].join(' ');
-    const hrs=x.done?`${f1(x.done)}<small> / ${f1(x.tgt)} h</small>`:x.tgt<0.05?'<small>No study</small>':`${f1(x.tgt)}<small> h</small>`;
-    h+=`<button type="button" class="${cls}" style="--c:var(--t${x.t});${inM?'':'opacity:.4'}" data-k="${x.k}" aria-label="${esc(d.toDateString()+', '+TYPES[x.t]+', target '+f1(x.tgt)+' hours, '+tname(x.topic))}"><span class="dn">${dn}${x.over?'<span class="ed" title="Edited"></span>':''}</span><span class="sh">${esc(SHORT[x.t]+(x.c.n?' · '+x.c.n:'')+(x.c.l?' · −'+f1(x.c.l)+' h life':''))}</span><span class="hrs${met?' met':''}">${hrs}</span><span class="tp">${esc(tname(x.topic))}</span></button>`}
+    const hrs=x.t==='U'?(x.done?`${f1(x.done)}<small> h done</small>`:'TBD'):x.done?`${f1(x.done)}<small> / ${f1(x.tgt)} h</small>`:x.tgt<0.05?'<small>No study</small>':`${f1(x.tgt)}<small> h</small>`;
+    h+=`<button type="button" class="${cls}" style="--c:var(--t${x.t});${inM?'':'opacity:.4'}" data-k="${x.k}" aria-label="${esc(d.toDateString()+', '+TYPES[x.t]+', target '+f1(x.tgt)+' hours, '+tname(x.topic))}"><span class="dn">${dn}${x.over?'<span class="ed" title="Edited"></span>':''}</span><span class="sh">${esc(x.t==='U'?'About '+f1(wkU(M)[wkKey(x.d)]||0)+' h this week':SHORT[x.t]+(x.c.n?' · '+x.c.n:'')+(x.c.l?' · −'+f1(x.c.l)+' h life':''))}</span><span class="hrs${met?' met':''}">${hrs}</span><span class="tp">${esc(tname(x.topic))}</span></button>`}
   $('mgrid').innerHTML=h;
 }
 
@@ -442,7 +458,7 @@ function syncUI(M){
   if(document.activeElement!==$('urlL'))$('urlL').value=S.set.urlL||'';
   if(!syncing&&!$('syncMsg').dataset.hold)$('syncMsg').textContent=!has?'':desk?'Syncs when you open the planner and every hour while it stays open. Last synced '+ago(last)+'.':'Auto-sync runs in the tracker\'s desktop app. Install it from the button above or from this artifact\'s menu in the Claude desktop app. Last synced '+ago(last)+'.';
   const rEnd=(M||model()).rEnd;
-  $('syncBan').textContent=[rEnd?'Roster loaded to '+dm(pd(rEnd))+' '+pd(rEnd).getFullYear()+'. Days with no shift before then are days off, and your usual week fills in after it.':'No roster loaded yet, so every day follows your usual week.',has?'Calendar last synced '+ago(last)+'.':''].join(' ');
+  $('syncBan').textContent=[rEnd?'Roster loaded to '+dm(pd(rEnd))+' '+pd(rEnd).getFullYear()+'. Days with no shift before then are days off. Weeks after it show a weekly study target, marked TBD, until the roster arrives.':'No roster loaded yet, so every week shows a weekly study target, marked TBD, until the roster arrives.',has?'Calendar last synced '+ago(last)+'.':''].join(' ');
 }
 function calURL(u){u=String(u||'').trim().replace(/^webcals?:\/\//i,'https://');
   if(!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?\/[A-Za-z0-9\/_\-.~?=&+,;:@]*$/.test(u))throw new Error('That link doesn\'t look like a calendar link. Copy it again from icloud.com.');return u}
@@ -507,8 +523,11 @@ function studyTime(x,hrs){
 }
 function studyEvents(M){
   const ev=[];
+  const uw={};
   for(let i=Math.max(0,M.iT);i>=0&&i<M.days.length&&i<M.iT+90;i++){const x=M.days[i];const left=x.k===M.todayS?Math.max(0,x.tgt-x.done):x.tgt;if(left<0.25)continue;
+    if(x.t==='U'){const w=wkKey(x.d);if(!uw[w]){uw[w]={uid:'week-'+w.replace(/-/g,''),date:x.k,until:x.k,title:'',description:'',h:0,topic:x.topic};ev.push(uw[w])}uw[w].until=x.k;uw[w].h+=left;continue}
     const p=phaseAt(M,i),tm=studyTime(x,left);ev.push({uid:'plan-'+icsD(x.d),date:x.k,start:tm&&tm[0],end:tm&&tm[1],title:'Study '+f1(left)+' h · '+tname(x.topic),description:p.n+' · '+TYPES[x.t]+(x.c.n?' ('+x.c.n+')':'')+'. Aim for at least '+p.ar+'% active recall.'})}
+  for(const w in uw){const e=uw[w];e.title='Study about '+f1(e.h)+' h this week · roster TBD';e.description='Weekly target until the roster for this week is loaded. Topic block: '+tname(e.topic)+'.';delete e.h;delete e.topic}
   ev.push({uid:'exam-'+S.set.examDate.replace(/-/g,''),date:S.set.examDate,title:'ACEM written exam',description:'Good luck.'});
   return ev;
 }
@@ -565,7 +584,7 @@ function drawRoster(M){
     h+=`<div class="ph" style="background:${p.c}" title="${esc(p.n)}"></div>`;
   }
   r.innerHTML=h;
-  $('legend').innerHTML=ORDER.map(t=>`<span style="--c:var(--t${t})">${TYPES[t]} · ${S.set.caps[t]} h</span>`).join('')+M.ph.filter(p=>p.n).map(p=>`<span style="--c:${p.c}">${esc(p.n)} strip</span>`).join('');
+  $('legend').innerHTML=ORDER.map(t=>`<span style="--c:var(--t${t})">${TYPES[t]} · ${S.set.caps[t]} h</span>`).join('')+`<span style="--c:var(--tU)">${TYPES.U} · weekly target</span>`+M.ph.filter(p=>p.n).map(p=>`<span style="--c:${p.c}">${esc(p.n)} strip</span>`).join('');
 }
 
 function topicStats(){
@@ -590,7 +609,7 @@ function drawToday(M){
   $('tFocus').textContent=f;
   let h='',sum=0;
   for(let j=i;j<Math.min(M.days.length,i+7);j++){const y=M.days[j];sum+=y.tgt;
-    h+=`<li><b>${DOW[dowM(y.d)]} ${y.d.getDate()}</b><span><span class="tag" style="--c:var(--t${y.t})">${TYPES[y.t]}${y.c.l?' · −'+f1(y.c.l)+' h life':''}</span><span class="blk">${esc(tname(y.topic))}</span></span><span class="num" style="font-size:22px;font-weight:700;white-space:nowrap">${f1(y.tgt)} h</span></li>`}
+    h+=`<li><b>${DOW[dowM(y.d)]} ${y.d.getDate()}</b><span><span class="tag" style="--c:var(--t${y.t})">${TYPES[y.t]}${y.c.l?' · −'+f1(y.c.l)+' h life':''}</span><span class="blk">${esc(tname(y.topic))}</span></span><span class="num" style="font-size:22px;font-weight:700;white-space:nowrap">${y.t==='U'?'TBD':f1(y.tgt)+' h'}</span></li>`}
   $('week').innerHTML=h;
   $('wkSum').textContent=f1(sum)+' h over the next 7 days. Average needed for the rest of the plan: '+f1(M.need/Math.max(1,(M.days.length-i)/7))+' h a week.';
 }
@@ -671,8 +690,10 @@ function importText(txt,kind){
     if(!/BEGIN:VCALENDAR/.test(txt))throw new Error('That isn\'t a calendar file. Check the link or file is an .ics export.');
     const evs=parseICS(txt),st=pd(S.set.start),lim=pd(S.set.examDate);
     const mix=kind==='w'&&!!S.set.mix;const cnt={};let n=0,skip=0,blk=0,lifeN=0;
-    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st}if(kind==='l'||mix){delete c.a;delete c.li;if(!c.lo)delete c.l}delete c.n;S.cal[k]=c}
+    for(const k in S.cal){const c={...S.cal[k]};if(kind==='w'){delete c.w;delete c.st;delete c.sW}if(kind==='l'||mix){delete c.a;delete c.li;delete c.sL;delete c.sQ;if(!c.lo)delete c.l}delete c.n;S.cal[k]=c}
     const life=(e,d,len)=>{
+      if(studyShift(e.sum)){if(e.s.all){const days=Math.max(1,Math.round(len/864e5));for(let j=0;j<days;j++){const k=ymd(addD(d,j));S.cal[k]={...(S.cal[k]||{}),sQ:1,n:e.sum||''}}}
+        else{const k=ymd(d);const c={...(S.cal[k]||{})};c.sL=(c.sL||0)+Math.min(16,len/36e5);c.n=e.sum||'';S.cal[k]=c}cnt.S=(cnt.S||0)+1;lifeN++;return}
       if(e.s.all){const t=classify(e.sum,d,len,true,true);const days=Math.max(1,Math.round(len/864e5));
         for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{})};
           if(t==='L'||t==='O'){c.w=c.w||t;c.n=e.sum||''}else if(t==='A'){c.a='A';c.n=e.sum||'';blk++}else{c.li=(c.li||0)+3;if(!c.lo)c.l=c.li}
@@ -682,7 +703,7 @@ function importText(txt,kind){
       if(d<st||d>=lim)continue;
       if(kind==='w'){const t=classify(e.sum,d,len,e.s.all,mix);
         if(t){const days=e.s.all?Math.max(1,Math.round(len/864e5)):1;
-          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0)c.st=pad(d.getHours())+':'+pad(d.getMinutes());if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
+          for(let j=0;j<days;j++){const k=ymd(addD(d,j));const c={...(S.cal[k]||{}),w:t};if(!e.s.all&&j===0)c.st=pad(d.getHours())+':'+pad(d.getMinutes());if(t==='S'&&!e.s.all&&j===0)c.sW=(c.sW||0)+Math.min(16,len/36e5);if(t==='S'||t==='A'||t==='L'||t==='T')c.n=e.sum||'';S.cal[k]=c;cnt[t]=(cnt[t]||0)+1;n++}continue}
         if(!mix){skip++;continue}}
       life(e,d,len);
     }
@@ -763,7 +784,7 @@ $('calToday').onclick=()=>{calM=null;render()};
 $('syncNow').onclick=()=>syncAll(true);
 $('expBtn').onclick=()=>exportPlan();
 $('clrCal').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to clear roster and life imports';setTimeout(()=>{b.dataset.arm='';b.textContent='Clear imported calendars'},3000);return}
-  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
+  for(const k in S.cal){const c={...S.cal[k]};delete c.w;delete c.st;delete c.sW;delete c.sL;delete c.sQ;delete c.a;delete c.li;delete c.n;if(!c.lo)delete c.l;if(Object.keys(c).length)S.cal[k]=c;else delete S.cal[k]}
   saveCal();b.dataset.arm='';b.textContent='Clear imported calendars';$('icsMsg').textContent='Imported calendars cleared. Your own day edits are kept.';render()});
 const ro=new ResizeObserver(()=>drawChart(model()));ro.observe($('fig'));
 function drawLeave(){
@@ -795,7 +816,7 @@ function nextSession(M){
 function drawNext(M){
   const el=$('tcNext');if(!el)return;if(!TL.length)return;
   const nx=nextTopics(4),ns=nextSession(M);
-  const when=ns?(ns.x.k===M.todayS?'Today':ns.x.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))+(ns.tm?', '+ns.tm[0]+' to '+ns.tm[1]:'')+' · '+f1(ns.left)+' h · '+TYPES[ns.x.t]:'No study sessions left before the exam';
+  const when=ns&&ns.x.t==='U'?'Week of '+dm(pd(wkKey(ns.x.d)))+' · about '+f1(wkU(M)[wkKey(ns.x.d)]||0)+' h (roster TBD)':ns?(ns.x.k===M.todayS?'Today':ns.x.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))+(ns.tm?', '+ns.tm[0]+' to '+ns.tm[1]:'')+' · '+f1(ns.left)+' h · '+TYPES[ns.x.t]:'No study sessions left before the exam';
   if(!nx.length){el.innerHTML=`<div><div class="k">Next study session</div><div class="t">Every topic is ticked off</div><div class="m">${esc(when)}. Use the time for mixed practice papers.</div></div>`;return}
   const a=nx[0];
   el.innerHTML=`<div><div class="k">Next study session · ${esc(when)}</div><div class="t">${esc(a.t)}</div><div class="m">${esc(LVN[a.l])} level · ${esc(a.d)} · ${esc(a.s)}</div>${nx.length>1?'<ol start="2">'+nx.slice(1).map(x=>`<li>${esc(x.t)}</li>`).join('')+'</ol>':''}</div><button class="pri" type="button" data-tnext="${esc(a.id)}">Mark done</button>`;

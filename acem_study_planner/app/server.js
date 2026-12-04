@@ -118,7 +118,7 @@ const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+
 const VTZ = ['BEGIN:VTIMEZONE', 'TZID:Australia/Brisbane', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+1000', 'TZOFFSETTO:+1000', 'TZNAME:AEST', 'END:STANDARD', 'END:VTIMEZONE'];
 function cleanUid(u) { u = String(u || '').replace(/[^\w.@-]/g, '-'); return u.endsWith('@acem-tracker') ? u : u + '@acem-tracker'; }
 
-// Event shape from the UI: { uid, date:'YYYY-MM-DD', start?:'HH:MM', end?:'HH:MM', title, description? }
+// Event shape from the UI: { uid, date:'YYYY-MM-DD', until?:'YYYY-MM-DD' (all-day, inclusive), start?:'HH:MM', end?:'HH:MM', title, description? }
 function buildIcs(ev) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ACEM Study Planner//EN', 'CALSCALE:GREGORIAN'];
   const timed = ev.start && ev.end;
@@ -129,7 +129,8 @@ function buildIcs(ev) {
     L.push(`DTSTART;TZID=Australia/Brisbane:${ymd(ev.date)}T${ev.start.replace(':', '')}00`);
     L.push(`DTEND;TZID=Australia/Brisbane:${ymd(endDate)}T${ev.end.replace(':', '')}00`);
   } else {
-    L.push('DTSTART;VALUE=DATE:' + ymd(ev.date), 'DTEND;VALUE=DATE:' + ymd(nextDay(ev.date)));
+    const last = ev.until && ev.until >= ev.date ? ev.until : ev.date; // all-day, possibly several days
+    L.push('DTSTART;VALUE=DATE:' + ymd(ev.date), 'DTEND;VALUE=DATE:' + ymd(nextDay(last)));
   }
   L.push('SUMMARY:' + icsEsc(ev.title || 'Study'));
   if (ev.description) L.push('DESCRIPTION:' + icsEsc(ev.description));
@@ -142,7 +143,7 @@ function normalise(list) {
     if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
     if ((e.start && !/^\d{2}:\d{2}$/.test(e.start)) || (e.end && !/^\d{2}:\d{2}$/.test(e.end))) continue;
     const uid = cleanUid(e.uid || `study-${e.date}-${e.start || 'day'}`);
-    out[uid] = { uid, date: e.date, start: e.start || null, end: e.end || null, title: String(e.title || 'Study').slice(0, 200), description: String(e.description || '').slice(0, 2000) };
+    out[uid] = { uid, date: e.date, until: /^\d{4}-\d{2}-\d{2}$/.test(e.until || '') ? e.until : null, start: e.start || null, end: e.end || null, title: String(e.title || 'Study').slice(0, 200), description: String(e.description || '').slice(0, 2000) };
   }
   return out;
 }

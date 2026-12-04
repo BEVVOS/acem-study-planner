@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- QXR / St Andrews (study-friendly) shifts count 80% of their length as study, from either the roster or the personal calendar. Previously they counted as busy time in the personal calendar.
+- Weeks past the last rostered shift no longer assume a usual week. Each shows a weekly study target marked TBD; the day-by-day plan fills in once the roster is synced.
+- TBD weeks go to iCloud as one week-long all-day event with the weekly target.
+
 ## 0.3.1
 - Before the December leave, study focuses on ABG interpretation and ECG: calendar days from the start until the first December leave day, and 31 checklist topics shown first.
 - Each study-guide topic has Notes written, Flash cards made and CRACKCast listened to ticks; all three ticks the topic off.
