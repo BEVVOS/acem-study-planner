@@ -1,5 +1,5 @@
 name: ACEM Study Planner
-version: "0.2.0"
+version: "0.2.1"
 slug: acem_study_planner
 description: Fellowship exam study tracker with iCloud calendar sync
 arch:

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Exam date set to 19 November 2027 (2027.2 sitting). Plans still on the old 1 November default move to 19 November.
+
 ## 0.2.0
 - Shift start times set the day type: 07:00 early shift (no study), 08:00 day shift (2 h, ending 30 min before work), 13:30 evening shift (3 h, ending 30 min before work).
 - Teaching shifts ("T" or "teaching"): 5 h of study.

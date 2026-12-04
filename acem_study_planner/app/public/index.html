@@ -250,7 +250,7 @@ const TYPES={Y:'Early shift (07:00)',D:'Day shift',T:'Teaching shift',E:'Evening
 const ORDER=['Y','D','T','E','F','N','S','O','R','L','A'];
 const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Timed practice paper',1],['cards','Flashcards / recall',1],['group','Study group / teaching',1],['read','Reading / notes',0],['lect','Lectures / podcasts',0]];
 const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
-const DEF={examDate:'2027-11-01',goal:1000,start:'2026-12-01',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:3,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
+const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-01',passM:6,sk:'St Andrews, QXR',mix:false,urlW:'',urlL:'',sync:{},wv:4,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
 let S={set:JSON.parse(JSON.stringify(DEF)),cal:{},sess:[]};
 let selDay=null,db=null,refs=null,local=false,topicSet=false,calM=null,desk=null,win=false,syncing=false;
 const $=id=>document.getElementById(id);
@@ -269,7 +269,7 @@ const tname=k=>(TOPICS.find(t=>t[0]===k)||[,k])[1];
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 let migrated=false;
 /* wv 2: four work days a week (day, day, evening, night) after the roster ends, and 2 h / 3 h before day / evening shifts. */
-const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;s.wv=3;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
+const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<4){if(s.examDate==='2027-11-01')s.examDate='2027-11-19';s.wv=4;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
 const FIXED=new Set(['Y','D','T','E','F','N']);
 /* Usual start times, used to time study sessions when the roster has no time for that day. */
 const START={D:'08:00',E:'13:30',Y:'07:00'};
