@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.3
+- Oncall shifts are ignored in both calendars: the other shift rostered that day sets the study target. Oncall removed from the study-friendly list and its percentage setting.
+
 ## 0.7.2
 - Oncall shifts ("Oncall", "On call", "On-call") are study-friendly shifts, not nights. 50% of the shift length counts as study by default (changeable). Added to existing settings automatically.
 
