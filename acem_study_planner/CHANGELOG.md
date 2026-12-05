@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+- Every rostered day now gets its fixed target (day off 5 h, day shift 2 h, evening 3 h, and so on) instead of being scaled to the goal. Only weeks not yet rostered (TBD) flex to cover the rest of the goal.
+- Study-friendly shifts can have a maximum study hours per shift; St Andrews defaults to 5 h. QXR stays at 80% of the shift with no cap.
+
 ## 0.7.3
 - Oncall shifts are ignored in both calendars: the other shift rostered that day sets the study target. Oncall removed from the study-friendly list and its percentage setting.
 

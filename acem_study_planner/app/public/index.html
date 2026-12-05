@@ -335,7 +335,7 @@ body.printing{background:#fff}
   </div>
   <div class="panel">
     <h2>Study time by day type</h2>
-    <p class="lede">Realistic hours you can study on each kind of day. Shift hours are fixed targets: none before an early shift, 2 h before a day shift, 3 h before an evening shift, 3 h in the day before the first night of a run, and 5 h on a teaching day. The other day types scale up or down to hit your goal, so set what's sustainable, not heroic.</p>
+    <p class="lede">Realistic hours you can study on each kind of day. Shift hours are fixed targets: none before an early shift, 2 h before a day shift, 3 h before an evening shift, 3 h in the day before the first night of a run, and 5 h on a teaching day. Days off, study leave and post-night days are fixed too. Only weeks not yet rostered (TBD) flex up or down to keep you on track for the goal.</p>
     <div class="capgrid" id="caps"></div>
     <p class="note" style="margin-top:12px">Off after nights is used automatically for a day off that follows a night shift. The last 7 days before the exam are tapered to 60%.</p>
     <details style="margin-top:12px"><summary>Session log</summary><div class="scroll"><table id="log"></table></div></details>
@@ -352,7 +352,7 @@ const WORK=new Set(['Y','D','T','E','F','N']);
 const wkKey=d=>ymd(addD(d,-dowM(d)));
 const MODES=[['qb','Question bank (MCQ)',1],['saq','SAQ writing',1],['paper','Timed practice paper',1],['cards','Flashcards / recall',1],['group','Study group / teaching',1],['read','Reading / notes',0],['lect','Lectures / podcasts',0]];
 const TOPICS=[['resus','Resuscitation & critical care',8],['cardio','Cardiovascular',7],['resp','Respiratory',5],['neuro','Neurology',5],['tox','Toxicology & toxinology',6],['trauma','Trauma',7],['paeds','Paediatrics',8],['og','Obstetrics & gynaecology',4],['psych','Mental health',4],['endo','Endocrine, metabolic & renal',5],['gi','Gastro & general surgical',5],['id','Infectious diseases & sepsis',5],['haem','Haematology & oncology',3],['env','Environmental & disaster',3],['msk','Musculoskeletal & orthopaedics',4],['ent','ENT, eye, dental & skin',4],['pharm','Pharmacology & procedures',2],['admin','ED admin, ethics & leadership',3],['mixed','Mixed practice & exam technique',12]];
-const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-05',passM:6,sk:'St Andrews, QXR',skPct:{},mix:false,urlW:'',urlL:'',sync:{},wv:7,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:6,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
+const DEF={examDate:'2027-11-19',goal:1000,start:'2026-12-05',passM:6,sk:'St Andrews, QXR',skPct:{},skMax:{standrews:5},mix:false,urlW:'',urlL:'',sync:{},wv:8,week:['D','D','E','N','O','O','O'],caps:{Y:0,D:2,T:5,E:3,F:3,N:0.5,S:4,O:5,R:2,L:7,A:0},leave:[],conf:{},wt:{}};
 let S={set:JSON.parse(JSON.stringify(DEF)),cal:{},sess:[]};
 let calV=(()=>{try{return localStorage.getItem('acemCalV')||'m'}catch(e){return'm'}})(),calA=null;
 let selDay=null,db=null,refs=null,local=false,topicSet=false,calM=null,desk=null,win=false,syncing=false;
@@ -379,8 +379,8 @@ function focusEnd(M){const lim='2027-01-01';let i=M.days.findIndex(x=>x.k>=lim);
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 let migrated=false;
 /* wv 2: four work days a week (day, day, evening, night) after the roster ends, and 2 h / 3 h before day / evening shifts. */
-const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<4){if(s.examDate==='2027-11-01')s.examDate='2027-11-19';migrated=true}if((+v.wv||0)<5){if(s.start==='2026-12-01')s.start='2026-12-05';migrated=true}if((+v.wv||0)<6){if(!/on\s*-?\s*call/i.test(s.sk||''))s.sk=(s.sk?s.sk+', ':'')+'Oncall';s.skPct={...(v.skPct||{})};migrated=true}if((+v.wv||0)<7){s.sk=(s.sk||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^on\s*-?\s*call$/i.test(x)).join(', ');const sp={...(s.skPct||{})};delete sp.oncall;s.skPct=sp;s.wv=7;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
-const FIXED=new Set(['Y','D','T','E','F','N']);
+const fixSet=v=>{const s={...DEF,...v};s.caps={...DEF.caps,...(v.caps||{})};if((+v.wv||0)<2){s.week=[...DEF.week];s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<3){s.caps.Y=0;s.caps.T=5;s.caps.F=3;s.caps.D=2;s.caps.E=3;migrated=true}if((+v.wv||0)<4){if(s.examDate==='2027-11-01')s.examDate='2027-11-19';migrated=true}if((+v.wv||0)<5){if(s.start==='2026-12-01')s.start='2026-12-05';migrated=true}if((+v.wv||0)<6){if(!/on\s*-?\s*call/i.test(s.sk||''))s.sk=(s.sk?s.sk+', ':'')+'Oncall';s.skPct={...(v.skPct||{})};migrated=true}if((+v.wv||0)<7){s.sk=(s.sk||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^on\s*-?\s*call$/i.test(x)).join(', ');const sp={...(s.skPct||{})};delete sp.oncall;s.skPct=sp;migrated=true}if((+v.wv||0)<8){s.caps.O=5;s.skMax={standrews:5,...(v.skMax||{})};s.wv=8;migrated=true}s.leave=Array.isArray(v.leave)?v.leave:[];return s};
+const FIXED=new Set(['Y','D','T','E','F','N','S','O','R','L']);
 /* Usual start times, used to time study sessions when the roster has no time for that day. */
 const START={D:'08:00',E:'13:30',Y:'07:00'};
 const inLeave=k=>(S.set.leave||[]).find(b=>k>=b.a&&k<=b.b);
@@ -404,7 +404,7 @@ function model(){
     if(t==='O'&&(prev==='N'||prev==='F'))t='R';
     if(t==='N'&&prev!=='N'&&prev!=='F'&&!c.o)t='F';
     /* Study-friendly shifts (QXR, St Andrews): 80% of the shift's length is study time. */
-    let sh=0.8*((+c.sW||0)+(+c.sL||0));for(const o of [c.shW,c.shL])if(o)for(const kk in o)sh+=(+o[kk]||0)*skPct(kk)/100;
+    let sh=0.8*((+c.sW||0)+(+c.sL||0));{const per={};for(const o of [c.shW,c.shL])if(o)for(const kk in o)per[kk]=(per[kk]||0)+(+o[kk]||0)*skPct(kk)/100;for(const kk in per){const mx=skMax(kk);sh+=mx==null?per[kk]:Math.min(per[kk],mx)}}
     const shOn=sh>0||c.sQ;
     if(shOn&&!c.o&&t!=='A'&&t!=='L'&&!WORK.has(t))t='S';
     const shCap=sh>0?sh:(+st.caps.S||0);
@@ -488,9 +488,10 @@ function render(){
   if(M.iT<=0&&M.before===0){$('sPace').textContent='Day 1';$('sPaceL').textContent=M.todayS<st.start?'starts '+pd(st.start).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'today'}
   else{$('sPace').textContent=(diff>=0?'+':'−')+f1(Math.abs(diff))+' h';$('sPaceL').textContent=diff>=0?'ahead of plan':'behind plan'}
   const feas=M.sf<=1;
-  $('chartTitle').textContent=!feas?'Your calendar is '+f1(M.need-M.remCap)+' h short of the goal':(M.sf<0.85?'The calendar has room for '+f1(M.capAll)+' h, so the plan uses '+Math.round(M.scale*100)+'% of it':'The plan needs '+Math.round(M.scale*100)+'% of your available study time');
+  const proj=M.before+M.days.filter(x=>x.k>=M.todayS).reduce((a,x)=>a+x.tgt,0);
+  $('chartTitle').textContent=M.remCap===M.remFix?(proj>=S.set.goal?'Your rostered plan reaches '+f1(proj)+' h, above the '+S.set.goal+' h goal':'Your rostered plan reaches '+f1(proj)+' h, '+f1(S.set.goal-proj)+' h short of the goal'):!feas?'Your calendar is '+f1(M.need-M.remCap)+' h short of the goal':(()=>{const u=M.days.filter(x=>x.t==='U'&&x.k>=M.todayS);const h=u.reduce((a,x)=>a+x.tgt,0);return 'On track for '+S.set.goal+' h: weeks not yet rostered need about '+f1(u.length?h/(u.length/7):0)+' h each'})();
   let cyc='';if(M.ph.length>1){const c1=M.ph[0],c2=M.ph[1];const sp=p=>dm(M.days[p.a].d)+' to '+dm(M.days[Math.max(p.a,p.b-1)].d);cyc=' Cycle 1 runs '+sp(c1)+', cycle 2 runs '+sp(c2)+'.'}
-  $('chartLede').textContent=(feas?'Shift days get a fixed '+S.set.caps.D+' h before a day shift and '+S.set.caps.E+' h before an evening shift. Days off and leave days are set at '+Math.round(M.sf*100)+'% of their hours, so the remaining '+f1(M.need)+' h lands by the exam. A new shift, event or leave spreads across the days left.':'Even with every available hour, you would reach about '+f1(M.before+M.remCap)+' h. Raise hours per day type, add study leave, or move the goal.')+cyc;
+  $('chartLede').textContent=(feas?'Every rostered day gets its fixed target ('+S.set.caps.D+' h before a day shift, '+S.set.caps.E+' h before an evening shift, '+S.set.caps.O+' h on a day off). Weeks not yet rostered are set to cover the rest of the '+S.set.goal+' h goal.':'Even with every available hour, you would reach about '+f1(M.before+M.remCap)+' h. Raise hours per day type, add study leave, or move the goal.')+cyc;
   if(!topicSet&&M.days.length){const x=M.days[M.iT<0?M.days.length-1:M.iT];if(x&&x.topic){$('lTopic').value=x.topic==='focus'?'cardio':x.topic;topicSet=true}}
   drawCal(M);drawChart(M);drawRoster(M);drawToday(M);drawTopics(M);drawLog();syncUI(M);drawChecklist();drawNext(M);pushStudy(M);
 }
@@ -804,6 +805,7 @@ function skNames(){return (S.set.sk||'').split(',').map(x=>x.trim()).filter(x=>n
 function skKey(sum){const s=norm(sum);const m=skNames().find(k=>s.includes(norm(k)));return m?norm(m):null}
 function studyShift(sum){return !!skKey(sum)}
 /* Percentage of a study-friendly shift that counts as study, set per shift name (default 80%). */
+const skMax=k=>{const v=(S.set.skMax||{})[k];return v==null||v===''||isNaN(+v)?null:Math.max(0,+v)};
 const skPct=k=>{const v=(S.set.skPct||{})[k];return v==null||isNaN(+v)?80:Math.max(0,Math.min(100,+v))};
 /* strict: only name-matched events count (used when the roster calendar also holds personal events) */
 function classify(sum,start,len,all,strict){
@@ -884,7 +886,7 @@ async function boot(){
 function syncForm(){
   $('exDate').value=S.set.examDate;$('stDate').value=S.set.start;$('goalH').value=S.set.goal;$('passM').value=S.set.passM;
   if(document.activeElement!==$('skw'))$('skw').value=S.set.sk;
-  $('skPctBox').innerHTML=skNames().map(n=>`<div><label for="skp-${esc(norm(n))}">${esc(n)}: % of shift that is study</label><input id="skp-${esc(norm(n))}" type="number" min="0" max="100" step="5" value="${skPct(norm(n))}" data-skp="${esc(norm(n))}"></div>`).join('');$('mixCal').checked=!!S.set.mix;
+  $('skPctBox').innerHTML=skNames().map(n=>`<div><label for="skp-${esc(norm(n))}">${esc(n)}: % of shift that is study</label><input id="skp-${esc(norm(n))}" type="number" min="0" max="100" step="5" value="${skPct(norm(n))}" data-skp="${esc(norm(n))}"></div><div><label for="skm-${esc(norm(n))}">${esc(n)}: most study hours per shift</label><input id="skm-${esc(norm(n))}" type="number" min="0" max="16" step="0.5" placeholder="No limit" value="${skMax(norm(n))??''}" data-skm="${esc(norm(n))}"></div>`).join('');$('mixCal').checked=!!S.set.mix;
   $('wkdef').innerHTML=DOW.map((n,i)=>`<div><label for="wd${i}" style="font-size:13px">${n}</label><select id="wd${i}" data-wd="${i}">${['Y','D','T','E','N','S','O','L'].map(t=>`<option value="${t}" ${S.set.week[i]===t?'selected':''}>${{Y:'Early',D:'Day',T:'Teach',E:'Eve',N:'Night',S:'Study shift',O:'Off',L:'Study'}[t]}</option>`).join('')}</select></div>`).join('');
   drawLeave();
   $('caps').innerHTML=ORDER.map(t=>`<div><label for="cap${t}"><span class="tag" style="--c:var(--t${t});color:var(--ink)">${TYPES[t]}</span></label><input id="cap${t}" type="number" min="0" max="14" step="0.5" value="${S.set.caps[t]}" data-cap="${t}"></div>`).join('');
@@ -913,6 +915,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='goalH'&&+t.value>0){S.set.goal=+t.value;saveSet();render()}
   else if(t.id==='passM'&&+t.value>0){S.set.passM=Math.round(+t.value);saveSet();render()}
   else if(t.id==='skw'){S.set.sk=t.value;saveSet();syncForm();$('icsMsg').textContent='Study-friendly shift names saved. Press Sync now (or re-import) to apply them.'}
+  else if(t.dataset.skm){const m={...(S.set.skMax||{})};if(t.value==='')delete m[t.dataset.skm];else m[t.dataset.skm]=Math.max(0,+t.value||0);S.set.skMax=m;saveSet();render()}
   else if(t.dataset.skp){S.set.skPct={...(S.set.skPct||{}),[t.dataset.skp]:Math.max(0,Math.min(100,+t.value||0))};saveSet();render()}
   else if(t.id==='mixCal'){S.set.mix=t.checked;saveSet()}
   else if(t.id==='urlW'||t.id==='urlL'){const v=t.value.trim();try{if(v)calURL(v);S.set[t.id]=v;saveSet();delete $('syncMsg').dataset.hold;$('syncMsg').textContent=v?(desk?'Link saved. Press Sync now.':'Link saved. Auto-sync runs in the tracker\'s desktop app.'):'Link removed.'}catch(err){$('syncMsg').innerHTML='<span class="warn">'+esc(err.message)+'</span>';$('syncMsg').dataset.hold='1'}}
