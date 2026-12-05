@@ -1,5 +1,5 @@
 FROM ghcr.io/home-assistant/base:3.24
-LABEL io.hass.type="app" io.hass.version="0.7.1" io.hass.arch="amd64|aarch64"
+LABEL io.hass.type="app" io.hass.version="0.7.2" io.hass.arch="amd64|aarch64"
 RUN apk add --no-cache nodejs
 WORKDIR /app
 COPY app/ /app/

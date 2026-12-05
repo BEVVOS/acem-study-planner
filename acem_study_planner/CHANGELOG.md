@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2
+- Oncall shifts ("Oncall", "On call", "On-call") are study-friendly shifts, not nights. 50% of the shift length counts as study by default (changeable). Added to existing settings automatically.
+
 ## 0.7.1
 - The Topics section (topic blocks, weights and confidence) is now Topic blocks and weights, collapsed by default and placed after the Topic checklist.
 
